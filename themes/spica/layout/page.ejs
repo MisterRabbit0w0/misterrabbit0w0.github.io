@@ -1,200 +1,160 @@
 <%
-  // page.layout 可为 about | projects | 默认
   var layout = page.layout || 'page';
 %>
 
 <% if (layout === 'projects') { %>
-  <% var featured = get_featured_project();
-     var cards = get_project_cards();
-     var archive = get_project_archive();
-     var allCats = {};
-     cards.forEach(function(c) { if (c.cat) allCats[c.cat] = true; });
-     var catList = Object.keys(allCats);
+  <%
+    var projects = get_projects();
   %>
-  <div class="page-hero" style="display:block">
-    <h1 style="font-size:32px;font-weight:700;margin-bottom:8px">我的项目</h1>
-    <p style="font-size:14px;color:var(--muted);font-weight:300"><%= page.description || '用代码构建有趣的东西' %></p>
-  </div>
+  <header class="view-head">
+    <h1 class="view-heading">Projects</h1>
+    <span class="view-count"><%= projects.length %></span>
+  </header>
 
-  <% if (catList.length > 0) { %>
-  <div class="filter-bar">
-    <button class="filter-btn active" data-cat="all">全部</button>
-    <% catList.forEach(function(c) { %>
-      <button class="filter-btn" data-cat="<%= c %>"><%= c %></button>
+  <div class="project-list">
+    <% projects.forEach(function (pr) {
+      var facts = [];
+      if (pr.lang) facts.push(pr.lang);
+      if (pr.tags && pr.tags.length) facts = facts.concat(pr.tags);
+      var dateStr = '';
+      if (pr.date) {
+        var dt = new Date(pr.date);
+        if (!isNaN(dt.getTime())) {
+          dateStr = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        }
+      }
+    %>
+      <article class="project-item">
+        <div class="project-info">
+          <h2 class="project-name">
+            <% if (pr.hasArticle) { %>
+              <a href="<%- url_for(pr.detailUrl) %>" class="project-name-link"><%= pr.title %></a>
+            <% } else { %>
+              <%= pr.title %>
+            <% } %>
+          </h2>
+          <% if (pr.description) { %><p class="project-desc"><%- pr.description %></p><% } %>
+          <div class="project-fact">
+            <% if (dateStr) { %><span><%= dateStr %></span><% } %>
+            <% if (dateStr && facts.length) { %> · <% } %>
+            <% if (facts.length) { %><span><%= facts.join(' · ') %></span><% } %>
+          </div>
+        </div>
+
+        <div class="project-actions">
+          <% if (pr.hasArticle) { %>
+            <a href="<%- url_for(pr.detailUrl) %>" class="action-link is-primary">
+              <span>项目说明</span>
+            </a>
+          <% } %>
+          <% (pr.links || []).forEach(function (l) {
+            var isExt = /^https?:/.test(l.url || '');
+            var isPrimary = !pr.hasArticle && l.primary;
+          %>
+            <a href="<%- isExt ? l.url : url_for(l.url) %>" class="action-link<%= isPrimary ? ' is-primary' : '' %>"<% if (isExt) { %> target="_blank" rel="noopener noreferrer"<% } %>>
+              <span><%= l.text %></span>
+              <% if (isExt && l.primary) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
+            </a>
+          <% }); %>
+        </div>
+      </article>
     <% }); %>
   </div>
+
+  <% if (page.content && page.content.trim()) { %>
+    <div class="post-body about-extra"><%- page.content %></div>
   <% } %>
 
-  <% if (featured) { %>
-  <div class="project-featured">
+<% } else if (layout === 'about') { %>
+  <%
+    var a = theme.about || {};
+    var intro = (a.sections && a.sections.intro) || {};
+    var skills = a.skills || [];
+    var stackItems = [];
+    skills.forEach(function (sk) {
+      if (Array.isArray(sk.items)) stackItems = stackItems.concat(sk.items);
+    });
+    var socials = theme.social || [];
+    var displayName = a.name || (theme.brand && theme.brand.logo) || config.author || 'Cedric';
+    var cnName = a.chinese_name || (theme.brand && theme.brand.chinese_name) || '';
+  %>
+  <header class="about-head">
+    <% if (theme.brand && theme.brand.avatar) { %>
+      <img class="about-avatar" src="<%- url_for(theme.brand.avatar) %>" alt="<%= displayName %>">
+    <% } %>
     <div>
-      <div class="project-featured-badge">精选项目</div>
-      <h2><%= featured.title %></h2>
-      <p><%- featured.description %></p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
-        <% (featured.tags || []).forEach(function(t) { %>
-          <span class="tag <%= cat_tag_class(t) %>"><%= t %></span>
-        <% }); %>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <% (featured.links || []).forEach(function(l) { %>
-          <a href="<%- url_for(l.url) %>" class="link-btn<% if (!l.primary) { %> link-btn-ghost<% } %>"<% if (/^https?:/.test(l.url)) { %> target="_blank" rel="noopener"<% } %>><%= l.text %></a>
-        <% }); %>
-      </div>
+      <h1 class="about-name"><%= displayName %><% if (cnName) { %> · <%= cnName %><% } %></h1>
+      <% if (a.handle) { %><div class="about-handle"><%= a.handle %></div><% } %>
     </div>
-    <div class="project-icon-big"<% if (featured.cover) { %> style="background-image:url('<%- url_for(featured.cover) %>')"<% } %>>
-      <% if (!featured.cover) { %><span><%= (featured.title || '').charAt(0) %></span><% } %>
-    </div>
+  </header>
+
+  <div class="about-grid">
+    <div class="about-label">Name</div>
+    <div class="about-value"><%= displayName %><% if (cnName) { %> / <%= cnName %><% } %></div>
+
+    <div class="about-label">Theme</div>
+    <div class="about-value">Spica</div>
+
+    <% if (intro.paragraphs && intro.paragraphs.length) { %>
+      <div class="about-label">About</div>
+      <div class="about-value"><%- intro.paragraphs.join('<br>') %></div>
+    <% } %>
+
+    <% if (stackItems.length) { %>
+      <div class="about-label">Stack</div>
+      <div class="about-value"><%= stackItems.join(' · ') %></div>
+    <% } %>
+
+    <% if (socials.length) { %>
+      <div class="about-label">Links</div>
+      <div class="about-value">
+        <% socials.forEach(function (ss, idx) {
+          if (idx > 0) { %> · <% }
+          var isMail = (ss.url || '').indexOf('mailto:') === 0;
+        %><a href="<%= ss.url %>"<% if (!isMail) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= ss.name %></a><% }); %>
+      </div>
+    <% } %>
   </div>
+
+  <% if (page.content && page.content.trim()) { %>
+    <div class="post-body about-extra"><%- page.content %></div>
   <% } %>
 
-  <% if (cards.length > 0) { %>
-  <div class="projects-grid" id="projects-grid">
-    <% cards.forEach(function(c) {
-      var cardUrl = c.primaryUrl || '#';
-    %>
-      <a href="<%- /^https?:/.test(cardUrl) ? cardUrl : url_for(cardUrl) %>" class="project-card" data-cat="<%= c.cat || '' %>"<% if (/^https?:/.test(cardUrl)) { %> target="_blank" rel="noopener"<% } %>>
-        <div class="project-card-header">
-          <div class="project-icon"<% if (c.cover) { %> style="background-image:url('<%- url_for(c.cover) %>')"<% } %>>
-            <% if (!c.cover) { %><span><%= (c.title || '').charAt(0) %></span><% } %>
-          </div>
-          <div>
-            <div class="project-name"><%= c.title %></div>
-            <% if (c.stars) { %><div style="font-size:12px;color:var(--muted)"><%= c.stars %></div><% } %>
-          </div>
-        </div>
-        <div class="project-desc"><%- c.description %></div>
-        <div class="project-footer">
-          <div class="project-stats">
-            <% if (c.lang) { %><span class="project-stat"><span class="lang-dot" style="background:<%= c.lang_color || '#c4b5fd' %>"></span><%= c.lang %></span><% } %>
-          </div>
-          <div class="project-links">
-            <% (c.links || []).slice(0, 2).forEach(function(l) { %>
-              <span class="project-link"><%= l.text %></span>
-            <% }); %>
-          </div>
-        </div>
+<% } else if (page.type === 'categories') { %>
+  <% var cats = site.categories.sort('name').toArray().filter(function (c) { return c.posts && c.posts.length; }); %>
+  <header class="view-head">
+    <h1 class="view-heading">Categories</h1>
+    <span class="view-count"><%= cats.length %></span>
+  </header>
+  <div class="taxonomy-list">
+    <% cats.forEach(function (c) { %>
+      <a href="<%- url_for(c.path) %>" class="taxonomy-item">
+        <span><%= c.name %></span>
+        <span class="taxonomy-count"><%= c.posts.length %></span>
       </a>
     <% }); %>
   </div>
-  <% } %>
 
-  <% if (archive.length > 0) { %>
-    <div class="divider"></div>
-    <div class="archive-title">其他小项目</div>
-    <div class="archive-grid">
-      <% archive.forEach(function(a) {
-        var archiveUrl = a.primaryUrl || '#';
-      %>
-        <a href="<%- /^https?:/.test(archiveUrl) ? archiveUrl : url_for(archiveUrl) %>" class="archive-card"<% if (/^https?:/.test(archiveUrl)) { %> target="_blank" rel="noopener"<% } %>>
-          <div class="archive-card-name"><%= a.title %></div>
-          <div class="archive-card-desc"><%- a.description %></div>
-        </a>
-      <% }); %>
-    </div>
-  <% } %>
-
-  <% if (page.content && page.content.trim()) { %>
-    <div class="divider"></div>
-    <div class="post-body"><%- page.content %></div>
-  <% } %>
-
-  <script>
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const cat = btn.dataset.cat;
-      document.querySelectorAll('#projects-grid .project-card').forEach(card => {
-        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? '' : 'none';
-      });
-    });
-  });
-  </script>
-
-<% } else if (layout === 'about') { %>
-  <% var a = theme.about || {};
-     var s = a.sections || {};
-  %>
-  <div class="about-hero">
-    <div class="about-avatar-wrap">
-      <div class="about-avatar-ring">
-        <div class="about-avatar-inner">
-          <% if (theme.brand && theme.brand.avatar) { %>
-            <img src="<%- url_for(theme.brand.avatar) %>" alt="<%= a.name || config.author %>">
-          <% } else { %>
-            <span><%= ((a.name || config.author || 'A').charAt(0)) %></span>
-          <% } %>
-        </div>
-      </div>
-    </div>
-    <div>
-      <div class="about-hero-name"><%= a.name || config.author %></div>
-      <% if (a.handle) { %><div class="about-hero-handle"><%= a.handle %></div><% } %>
-      <% if (a.bio) { %><p class="about-hero-bio"><%- a.bio %></p><% } %>
-      <div class="about-tags">
-        <% (a.tags || []).forEach(function(t) { %>
-          <span class="tag <%= t.class || 'tag-pink' %>"><%= t.text %></span>
-        <% }); %>
-      </div>
-      <% if ((theme.social || []).length > 0) { %>
-      <div class="social-grid">
-        <% theme.social.forEach(function(ss) { %>
-          <a href="<%= ss.url %>" class="social-btn" target="_blank" rel="noopener">
-            <% if (ss.icon === 'github') { %>
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-            <% } else if (ss.icon === 'mail') { %>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <% } %>
-            <%= ss.name %>
-          </a>
-        <% }); %>
-      </div>
-      <% } %>
-    </div>
-  </div>
-
-  <% if (s.intro) { %>
-  <div class="about-section">
-    <h2><%= s.intro.title || '关于我' %></h2>
-    <% (s.intro.paragraphs || []).forEach(function(p) { %>
-      <p><%- p %></p>
+<% } else if (page.type === 'tags') { %>
+  <% var tags = site.tags.sort('name').toArray().filter(function (t) { return t.posts && t.posts.length; }); %>
+  <header class="view-head">
+    <h1 class="view-heading">Tags</h1>
+    <span class="view-count"><%= tags.length %></span>
+  </header>
+  <div class="taxonomy-list">
+    <% tags.forEach(function (t) { %>
+      <a href="<%- url_for(t.path) %>" class="taxonomy-item">
+        <span>#<%= t.name %></span>
+        <span class="taxonomy-count"><%= t.posts.length %></span>
+      </a>
     <% }); %>
   </div>
-  <% } %>
-
-  <% if ((a.skills || []).length > 0) { %>
-  <div class="divider"></div>
-  <div class="about-section">
-    <h2>技术栈</h2>
-    <div class="skills-grid skills-grid-compact">
-      <% a.skills.forEach(function(sk) { %>
-        <div class="skill-card">
-          <div class="skill-category"><%= sk.category %></div>
-          <div class="skill-list">
-            <% (sk.items || []).forEach(function(it) { %>
-              <span class="skill-pill"><%= it %></span>
-            <% }); %>
-          </div>
-        </div>
-      <% }); %>
-    </div>
-  </div>
-  <% } %>
-
-  <% if (page.content && page.content.trim()) { %>
-    <div class="divider"></div>
-    <div class="post-body about-content"><%- page.content %></div>
-  <% } %>
 
 <% } else { %>
-  <!-- 默认 page 布局：渲染 markdown 内容 -->
-  <div class="post-layout" style="grid-template-columns:1fr">
-    <article>
-      <div class="post-header">
-        <h1><%= page.title %></h1>
-      </div>
-      <div class="post-body"><%- page.content %></div>
-    </article>
-  </div>
+  <article class="post-shell">
+    <header class="post-header">
+      <h1 class="post-title"><%= page.title %></h1>
+    </header>
+    <div class="post-body"><%- page.content %></div>
+  </article>
 <% } %>

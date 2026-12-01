@@ -6,7 +6,7 @@
 // after_render:css / after_render:js 在 hexo server 与 hexo generate 下都会触发。
 
 var BANNER =
-  '/*! Spica theme · © 2026 织星 / Astraea · ' + // deslop-ignore 15
+  '/*! Spica theme · © 2026 Cedric / 织星 · ' + // deslop-ignore 15
   'https://github.com/misterrabbit0w0/misterrabbit0w0.github.io · MIT */\n';
 
 function prepend(str) {

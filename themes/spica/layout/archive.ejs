@@ -1,178 +1,95 @@
 <%
-  var posts;
-  if (page.posts) {
-    posts = page.posts.toArray();
-  } else {
-    posts = site.posts.sort('-date').toArray();
-  }
+  var posts = page.posts ? page.posts.toArray() : site.posts.sort('-date').toArray();
+  var isCatPage = is_category();
+  var isTagPage = is_tag();
+  var isMainArchive = !isCatPage && !isTagPage;
 
-  function fmtMD(date) {
+  var heading = 'Writing';
+  if (isCatPage) heading = page.category;
+  else if (isTagPage) heading = '#' + page.tag;
+  else if (page.year) heading = String(page.year);
+
+  function fmtDate(date) {
     var d = new Date(date);
-    return String(d.getMonth()+1).padStart(2,'0') + ' · ' + String(d.getDate()).padStart(2,'0');
-  }
-  function excerptOf(post) {
-    if (post.excerpt) return post.excerpt.replace(/<[^>]+>/g, '').trim().substring(0, 100);
-    return (post.content || '').replace(/<[^>]+>/g, '').trim().substring(0, 100);
-  }
-  function readTime(post) {
-    var text = (post.content || '').replace(/<[^>]+>/g, '');
-    return Math.max(1, Math.round(text.length / 3 / 200)) + ' min';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
   var yearMap = {};
-  posts.forEach(function(p) {
+  posts.forEach(function (p) {
     var y = new Date(p.date).getFullYear();
     (yearMap[y] = yearMap[y] || []).push(p);
   });
-  var years = Object.keys(yearMap).sort(function(a,b){ return Number(b) - Number(a); });
+  var years = Object.keys(yearMap).sort(function (a, b) { return Number(b) - Number(a); });
 
-  var topicSet = {};
-  site.posts.toArray().forEach(function(p) {
-    if (p.categories) p.categories.each(function(c) { topicSet[c.name] = true; });
-    if (p.tags) p.tags.each(function(t) { topicSet[t.name] = true; });
-  });
-  var topicList = Object.keys(topicSet).sort();
+  var allCats = site.categories.sort('name').toArray().filter(function (c) { return c.posts && c.posts.length; });
 %>
 
-<div class="writing-layout">
-  <aside class="filter-panel">
-    <div class="filter-card">
-      <div class="filter-card-title">搜索</div>
-      <div class="search-wrap search-wrap-compact">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="search" placeholder="搜索标题、标签…" id="search-input" autocomplete="off">
-      </div>
-    </div>
+<header class="view-head">
+  <h1 class="view-heading"><%= heading %></h1>
+  <span class="view-count"><%= posts.length %> 篇</span>
+</header>
 
-    <div class="filter-card">
-      <div class="filter-card-title">排序</div>
-      <select id="sort-select" class="filter-select">
-        <option value="newest">最新优先</option>
-        <option value="oldest">最早优先</option>
-      </select>
-    </div>
-
-    <% if (topicList.length > 0) { %>
-    <div class="filter-card">
-      <div class="filter-card-title">Topics</div>
-      <div class="topic-list" id="topic-list">
-        <% topicList.forEach(function(topic) { %>
-          <label class="topic-item">
-            <input type="checkbox" value="<%= topic %>" class="topic-check">
-            <span><%= topic %></span>
-          </label>
-        <% }); %>
-      </div>
-    </div>
-    <% } %>
-  </aside>
-
-  <div class="writing-main">
-    <div class="page-hero page-hero-compact">
-      <div class="page-hero-left">
-        <h1><%= page.title || 'Writing' %></h1>
-        <p>记录技术、工具、算法与日常思考</p>
-      </div>
-      <div class="article-count"><%= site.posts.length %> <span>篇</span></div>
-    </div>
-
-    <div id="article-list" class="article-list" data-sort="newest">
-      <% years.forEach(function(y) { %>
-        <div class="year-group" data-year="<%= y %>">
-          <div class="year-label"><%= y %></div>
-          <% yearMap[y].forEach(function(p) {
-            var firstCat = p.categories && p.categories.length ? p.categories.first().name : null;
-            var tagArr = p.tags ? p.tags.toArray().map(function(t){ return t.name; }) : [];
-            var allTopics = [];
-            if (firstCat) allTopics.push(firstCat);
-            tagArr.forEach(function(t) { if (allTopics.indexOf(t) === -1) allTopics.push(t); });
-          %>
-          <a href="<%- url_for(p.path) %>" class="article-row" data-date="<%= new Date(p.date).getTime() %>" data-topics="<%= allTopics.join('|') %>">
-            <div class="article-row-body">
-              <div class="article-row-title"><%= p.title %></div>
-              <div class="article-row-excerpt"><%= excerptOf(p) %>…</div>
-              <div class="article-row-meta">
-                <span class="article-row-date"><%= fmtMD(p.date) %></span>
-                <% if (firstCat) { %><span class="tag <%= cat_tag_class(firstCat) %>"><%= firstCat %></span><% } %>
-                <% tagArr.slice(0, 3).forEach(function(t) { %>
-                  <span class="tag-text">#<%= t %></span>
-                <% }); %>
-                <% if (p.sticky || p.pinned) { %><span class="pinned-badge">置顶</span><% } %>
-              </div>
-            </div>
-            <div class="article-row-right">
-              <span class="read-time"><%= readTime(p) %></span>
-            </div>
-          </a>
-          <% }); %>
-        </div>
+<div class="writing-toolbar">
+  <div class="filter-pills" role="navigation" aria-label="分类筛选">
+    <% if (isMainArchive) { %>
+      <button type="button" class="filter-pill is-active" data-filter-cat="all">全部</button>
+      <% allCats.forEach(function (c) { %>
+        <button type="button" class="filter-pill" data-filter-cat="<%= c.name %>"><%= c.name %></button>
       <% }); %>
-    </div>
-
-    <% if (page.prev || page.next) { %>
-    <div class="pagination">
-      <a class="page-btn<% if (!page.prev) { %> disabled<% } %>" href="<%- page.prev ? url_for(page.prev_link) : '#' %>">‹</a>
-      <% var totalPages = page.total || 1;
-         for (var i = 1; i <= totalPages; i++) { %>
-        <% if (i === page.current) { %>
-          <span class="page-btn active"><%= i %></span>
-        <% } else if (i === 1) { %>
-          <a class="page-btn" href="<%- url_for(page.base) %>"><%= i %></a>
-        <% } else { %>
-          <a class="page-btn" href="<%- url_for(page.base + 'page/' + i + '/') %>"><%= i %></a>
-        <% } %>
-      <% } %>
-      <a class="page-btn<% if (!page.next) { %> disabled<% } %>" href="<%- page.next ? url_for(page.next_link) : '#' %>">›</a>
-    </div>
+    <% } else { %>
+      <a href="<%- url_for('/archives/') %>" class="filter-pill">全部</a>
+      <% allCats.forEach(function (c) { %>
+        <a href="<%- url_for(c.path) %>" class="filter-pill<%= (isCatPage && page.category === c.name) ? ' is-active' : '' %>"><%= c.name %></a>
+      <% }); %>
     <% } %>
   </div>
+
+  <label class="search-inline">
+    <%- partial('_partial/icon', { name: 'search' }) %>
+    <input type="search" id="writing-search" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
+  </label>
 </div>
 
-<script>
-(function() {
-  const searchInput = document.getElementById('search-input');
-  const sortSelect = document.getElementById('sort-select');
-  const topicChecks = document.querySelectorAll('.topic-check');
-  const list = document.getElementById('article-list');
+<div class="writing-years" id="writing-list">
+  <% years.forEach(function (y) { %>
+    <section class="year-group" data-year="<%= y %>">
+      <div class="year-label"><%= y %></div>
+      <% yearMap[y].forEach(function (p) {
+        var firstCat = (p.categories && p.categories.length) ? p.categories.first().name : '';
+        var catNames = p.categories ? p.categories.toArray().map(function (c) { return c.name; }) : [];
+        var tagNames = p.tags ? p.tags.toArray().map(function (t) { return t.name; }) : [];
+        var searchBlob = [p.title, firstCat].concat(tagNames).join(' ');
+      %>
+        <a href="<%- url_for(p.path) %>" class="writing-row" data-cats="<%= catNames.join('|') %>" data-search="<%= searchBlob %>">
+          <span class="writing-row-title"><%= p.title %></span>
+          <span class="writing-row-right">
+            <% if (firstCat && !isCatPage) { %><span class="writing-row-cat"><%= firstCat %></span><% } %>
+            <time datetime="<%= fmtDate(p.date) %>"><%= fmtDate(p.date) %></time>
+          </span>
+        </a>
+      <% }); %>
+    </section>
+  <% }); %>
+</div>
 
-  function selectedTopics() {
-    return Array.from(topicChecks).filter(c => c.checked).map(c => c.value);
-  }
+<p class="writing-empty" id="writing-empty" hidden>没有匹配的文章。</p>
 
-  function applyFilters() {
-    const q = (searchInput?.value || '').toLowerCase();
-    const topics = selectedTopics();
-
-    document.querySelectorAll('.article-row').forEach(row => {
-      const text = row.textContent.toLowerCase();
-      const rowTopics = (row.dataset.topics || '').split('|').filter(Boolean);
-      const matchSearch = !q || text.includes(q);
-      const matchTopic = topics.length === 0 || topics.some(t => rowTopics.includes(t));
-      row.style.display = matchSearch && matchTopic ? '' : 'none';
-    });
-
-    document.querySelectorAll('.year-group').forEach(group => {
-      const visible = Array.from(group.querySelectorAll('.article-row')).some(r => r.style.display !== 'none');
-      group.style.display = visible ? '' : 'none';
-    });
-  }
-
-  function applySort() {
-    const mode = sortSelect?.value || 'newest';
-    list.dataset.sort = mode;
-    document.querySelectorAll('.year-group').forEach(group => {
-      const rows = Array.from(group.querySelectorAll('.article-row'));
-      rows.sort((a, b) => {
-        const da = Number(a.dataset.date);
-        const db = Number(b.dataset.date);
-        return mode === 'oldest' ? da - db : db - da;
-      });
-      rows.forEach(r => group.appendChild(r));
-    });
-  }
-
-  searchInput?.addEventListener('input', applyFilters);
-  topicChecks.forEach(c => c.addEventListener('change', applyFilters));
-  sortSelect?.addEventListener('change', () => { applySort(); applyFilters(); });
-})();
-</script>
+<% if (page.total && page.total > 1) { %>
+<nav class="pagination" aria-label="分页导航">
+  <a class="page-btn<%= !page.prev ? ' is-disabled' : '' %>" href="<%- page.prev ? url_for(page.prev_link) : '#' %>" aria-label="上一页">
+    <%- partial('_partial/icon', { name: 'chevron-left' }) %>
+  </a>
+  <% for (var i = 1; i <= page.total; i++) { %>
+    <% if (i === page.current) { %>
+      <span class="page-btn is-active" aria-current="page"><%= i %></span>
+    <% } else if (i === 1) { %>
+      <a class="page-btn" href="<%- url_for(page.base) %>"><%= i %></a>
+    <% } else { %>
+      <a class="page-btn" href="<%- url_for(page.base + 'page/' + i + '/') %>"><%= i %></a>
+    <% } %>
+  <% } %>
+  <a class="page-btn<%= !page.next ? ' is-disabled' : '' %>" href="<%- page.next ? url_for(page.next_link) : '#' %>" aria-label="下一页">
+    <%- partial('_partial/icon', { name: 'chevron-right' }) %>
+  </a>
+</nav>
+<% } %>

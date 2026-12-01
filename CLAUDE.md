@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Hexo 静态博客，使用自制 **Spica** 主题（EJS 模板，樱花粉 + 花瓣 + 入夜星空/室女座 + Light/Dark/System），部署在 GitHub Pages (misterrabbit0w0.github.io)。站点语言为中文，时区 Asia/Shanghai。作者署名：织星 / Astraea。
+Hexo 静态博客，使用自制 **Spica** 主题（EJS 模板，首屏 `100dvh` 交互式 WebGL2 双星系门户 + 极简果味暖纸白/暗夜内页 + 单一樱花粉强调色 + Maple Mono CN 多字重排版），部署在 GitHub Pages (misterrabbit0w0.github.io)。站点语言为中文，时区 Asia/Shanghai。作者署名：Cedric / 织星。
 
 ## Common Commands
 
@@ -24,11 +24,11 @@ hexo new draft "标题" # 创建草稿
 - **`source/_posts/`** — 博客文章（Markdown + YAML front matter）
 - **`scaffolds/`** — 新建内容的模板（post、page、draft）
 - **`themes/spica/`** — 自制主题（当前启用）
-  - **`_config.yml`** — 主题配置（brand、nav、hero、social、about、footer、effects）
-  - **`layout/`** — EJS 模板：`layout.ejs`（骨架）、`index.ejs`（首页）、`archive.ejs`（文章列表，被 category/tag 复用）、`post.ejs`（单篇+TOC+阅读进度）、`page.ejs`（按 `page.layout` 分流 projects/about/default）
-  - **`source/css/`** — `shared.css`（全局）+ `page.css`（各页面）
-  - **`source/js/shared.js`** — 花瓣、Light/Dark/System 主题、Lanyard 状态、GitHub Contribution
-  - **`scripts/`** — `projects-generator.js`、`stats-generator.js` 等构建辅助；`post-tags.js` 文章组件 tag plugin（`{% spoiler %}`、`{% dialogue %}`、`{% rating %}`、`{% linkcard %}`、`{% gallery %}`，样式在 `page.css`「文章组件」区块）
+  - **`_config.yml`** — 主题配置（brand、nav、social、counter、about、footer、effects）
+  - **`layout/`** — EJS 模板：`layout.ejs`（门户与内页分流骨架）、`index.ejs`（`100dvh` 纯入口双星系门户 + Writing 多级安全三角菜单）、`archive.ejs`（文章列表，被 category/tag 复用）、`post.ejs`（单篇 + 浮动无边框 TOC + 阅读进度）、`page.ejs`（按 `page.layout` / `page.type` 分流 projects/about/categories/tags/default）、`404.ejs`
+  - **`source/css/`** — `shared.css`（全局 tokens、暖纸白/暗夜、字体与壳层）+ `page.css`（门户首屏与各内页样式）
+  - **`source/js/`** — `spica-cosmos.js`（首屏 38 万粒子 WebGL2 双星系交互引擎）+ `shared.js`（主题切换、安全三角菜单、代码块复制、图片灯箱、TOC 与筛选）
+  - **`scripts/`** — `projects-generator.js`、`404-middleware.js`、`banner.js`、`post-tags.js` 文章组件 tag plugin（`{% spoiler %}`、`{% dialogue %}`、`{% rating %}`、`{% linkcard %}`、`{% gallery %}`）
 
 ## Deployment
 

@@ -1,79 +1,140 @@
 <%
-  var hero = theme.hero || {};
-  var posts = site.posts.sort('-date').toArray();
-  var recent = posts.slice(0, 8);
+  var brandName = (theme.brand && theme.brand.logo) || config.author || 'Cedric';
+  var allPosts = site.posts.sort('-date').toArray();
+  var allProjects = get_projects();
 
-  function fmt(date) {
-    var d = new Date(date);
-    return d.getFullYear() + ' · ' + String(d.getMonth()+1).padStart(2,'0') + ' · ' + String(d.getDate()).padStart(2,'0');
+  function fmtDate(d) {
+    if (!d) return '';
+    var dt = new Date(d);
+    if (isNaN(dt.getTime())) return '';
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   }
-  function excerptOf(post) {
-    if (post.excerpt) return post.excerpt.replace(/<[^>]+>/g, '').trim().substring(0, 100);
-    return (post.content || '').replace(/<[^>]+>/g, '').trim().substring(0, 100);
-  }
-  function readTime(post) {
-    var text = (post.content || '').replace(/<[^>]+>/g, '');
-    return Math.max(1, Math.round(text.length / 3 / 200)) + ' min';
-  }
+
+  var postsPayload = allPosts.map(function (p) {
+    var catName = (p.categories && p.categories.length) ? p.categories.first().name : '';
+    return {
+      title: p.title,
+      url: url_for(p.path),
+      date: fmtDate(p.date),
+      category: catName
+    };
+  });
+
+  var categoriesPayload = [
+    { id: 'all', label: '全部', count: allPosts.length, url: url_for('/archives/') }
+  ];
+  site.categories.sort('name').forEach(function (c) {
+    if (c.posts && c.posts.length) {
+      categoriesPayload.push({
+        id: c.name,
+        label: c.name,
+        count: c.posts.length,
+        url: url_for(c.path)
+      });
+    }
+  });
+
+  var projectsPayload = allProjects.map(function (pr) {
+    var items = [];
+    if (pr.hasArticle) {
+      items.push({
+        title: pr.article_title || pr.title,
+        meta: fmtDate(pr.date) || '说明',
+        url: url_for(pr.detailUrl),
+        external: false
+      });
+    }
+    (pr.links || []).forEach(function (l) {
+      var isExt = /^https?:/.test(l.url || '');
+      items.push({
+        title: l.text,
+        meta: isExt ? '↗' : '',
+        url: isExt ? l.url : url_for(l.url),
+        external: isExt
+      });
+    });
+    return {
+      id: pr.slug,
+      label: pr.title,
+      articleTitle: pr.article_title || pr.title,
+      date: fmtDate(pr.date),
+      url: pr.hasArticle ? url_for(pr.detailUrl) : (pr.primaryUrl || url_for('/projects/')),
+      hasArticle: pr.hasArticle,
+      items: items
+    };
+  });
+
+  var portalJson = JSON.stringify({
+    writing: {
+      categories: categoriesPayload,
+      posts: postsPayload
+    },
+    projects: {
+      allUrl: url_for('/projects/'),
+      items: projectsPayload
+    }
+  }).replace(/</g, '\\u003c');
 %>
+<!-- Full-viewport 100dvh Living Spica Cosmos Stage -->
+<div class="stage" aria-hidden="true">
+  <canvas id="cosmos-canvas"></canvas>
+</div>
 
-<div class="home-layout">
-  <div class="home-main">
-    <section class="hero hero-home">
-      <div class="hero-text">
-        <% if (hero.handle) { %><div class="handle"><%= hero.handle %></div><% } %>
-        <h1><%= hero.title_prefix || '你好，我是' %> <%= hero.title_name || config.author %></h1>
-        <% if (hero.bio) { %><p class="bio"><%- hero.bio %></p><% } %>
-        <div class="hero-tags">
-          <% (hero.tags || []).forEach(function(t) { %>
-            <span class="tag <%= t.class || 'tag-pink' %>"><%= t.text %></span>
-          <% }); %>
-        </div>
-        <div class="social-row">
-          <% (theme.social || []).forEach(function(s) { %>
-            <a href="<%= s.url %>" class="social-btn" target="_blank" rel="noopener">
-              <%- partial('_partial/icon', { name: s.icon, size: 15, className: 'social-icon' }) %>
-              <%= s.name %>
-            </a>
-          <% }); %>
-        </div>
-      </div>
-    </section>
+<!-- Optional Safe-Triangle visualizer (revealed via ?debug=1) -->
+<svg id="safe-triangle-svg" aria-hidden="true">
+  <polygon id="safe-triangle-poly" fill="rgba(242, 156, 195, 0.14)" stroke="rgba(242, 156, 195, 0.72)" stroke-width="1.5" stroke-dasharray="4 4"></polygon>
+</svg>
 
-    <% if (recent.length > 0) { %>
-    <section class="home-writing">
-      <div class="sec-header">
-        <div class="sec-title">最近文章</div>
-        <a href="<%- url_for('/archives/') %>" class="sec-more">全部文章</a>
-      </div>
-      <div class="article-list article-list-home">
-        <% recent.forEach(function(p) {
-          var firstCat = p.categories && p.categories.length ? p.categories.first().name : null;
-          var tagArr = p.tags ? p.tags.toArray().map(function(t){ return t.name; }) : [];
-        %>
-        <a href="<%- url_for(p.path) %>" class="article-row">
-          <div class="article-row-body">
-            <div class="article-row-title"><%= p.title %></div>
-            <div class="article-row-excerpt"><%= excerptOf(p) %>…</div>
-            <div class="article-row-meta">
-              <span class="article-row-date"><%= fmt(p.date) %></span>
-              <% if (firstCat) { %><span class="tag <%= cat_tag_class(firstCat) %>"><%= firstCat %></span><% } %>
-              <% tagArr.slice(0, 2).forEach(function(t) { %>
-                <span class="tag-text">#<%= t %></span>
-              <% }); %>
-            </div>
-          </div>
-          <div class="article-row-right">
-            <span class="read-time"><%= readTime(p) %></span>
-          </div>
-        </a>
-        <% }); %>
-      </div>
-    </section>
-    <% } %>
+<!-- Borderless Pure-Portal Interface (Zero Top Navbar) -->
+<div class="portal-ui">
+  <button type="button" class="brand-mark" id="brand-reset" data-ui-interactive aria-label="<%= brandName %>">
+    <%- partial('_partial/icon', { name: 'star', className: 'brand-star' }) %>
+    <span><%= brandName %></span>
+  </button>
+
+  <div class="horizon-dock-wrap" id="dock-wrap" data-ui-interactive>
+    <div class="portal-menu" id="portal-menu" role="menu" aria-label="快捷导航">
+      <div class="menu-col-parent" id="menu-parents" role="group"></div>
+      <div class="menu-col-sub" id="menu-subs" role="group"></div>
+    </div>
+
+    <nav class="horizon-dock" id="horizon-dock" aria-label="主导航">
+      <div class="dock-pill" id="dock-pill" aria-hidden="true"></div>
+
+      <a href="<%- url_for('/archives/') %>" class="dock-item" data-nav="writing" aria-haspopup="true" aria-expanded="false">
+        <%- partial('_partial/icon', { name: 'writing' }) %>
+        <span>Writing</span>
+      </a>
+
+      <a href="<%- url_for('/projects/') %>" class="dock-item" data-nav="projects" aria-haspopup="true" aria-expanded="false">
+        <%- partial('_partial/icon', { name: 'projects' }) %>
+        <span>Projects</span>
+      </a>
+
+      <a href="<%- url_for('/about/') %>" class="dock-item" data-nav="about">
+        <%- partial('_partial/icon', { name: 'about' }) %>
+        <span>About</span>
+      </a>
+    </nav>
   </div>
 
-  <aside class="widgets-column home-widgets">
-    <%- partial('_partial/widgets') %>
-  </aside>
+  <div class="intent-controls" id="intent-controls" data-ui-interactive>
+    <button type="button" class="icon-btn" id="btn-reset-orbit" title="重置视角" aria-label="重置视角">
+      <%- partial('_partial/icon', { name: 'reset' }) %>
+    </button>
+
+    <button type="button" class="icon-btn" id="btn-pause" title="暂停/继续动效" aria-label="暂停或继续动效" aria-pressed="false">
+      <span class="ic" id="icon-pause" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11"/><path d="M15 6.5v11"/></svg></span>
+    </button>
+
+    <button type="button" class="icon-btn" id="btn-theme" title="内页明暗切换" aria-label="切换内页明暗模式" aria-pressed="false">
+      <span class="ic" id="icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2M12 18.5v2M5.99 5.99l1.41 1.41M16.6 16.6l1.41 1.41M3.5 12h2M18.5 12h2M5.99 18.01l1.41-1.41M16.6 7.4l1.41-1.41"/></svg></span>
+    </button>
+
+    <button type="button" class="icon-btn" id="btn-triangle" title="安全三角区可视化" aria-label="安全三角区可视化" aria-pressed="false" hidden>
+      <%- partial('_partial/icon', { name: 'triangle' }) %>
+    </button>
+  </div>
 </div>
+
+<script type="application/json" id="spica-portal-data"><%- portalJson %></script>

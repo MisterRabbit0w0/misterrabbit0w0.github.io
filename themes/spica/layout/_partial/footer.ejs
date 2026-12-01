@@ -1,43 +1,21 @@
 <%
   var repoCfg = theme.footer && theme.footer.repo;
   var repoUrl = repoCfg && repoCfg.url;
-  if (repoUrl && repoUrl.charAt(repoUrl.length - 1) === '/') repoUrl = repoUrl.slice(0, -1);
-  var issuesUrl = (repoCfg && repoCfg.issues) || (repoUrl ? repoUrl + '/issues' : '');
-  var repoLabel = (repoCfg && repoCfg.label) || '站点源码';
-  var issuesLabel = (repoCfg && repoCfg.issues_label) || '提 Issue';
   var counterCfg = theme.counter || {};
   var showSiteViews = !!(counterCfg.enable && (counterCfg.provider || 'busuanzi') === 'busuanzi' && counterCfg.show_site_views !== false);
+  var footerLinks = (theme.footer && theme.footer.links) || [];
 %>
 <footer class="site-footer">
-  <span class="footer-copy"><%- (theme.footer && theme.footer.copyright) || ('© ' + new Date().getFullYear() + ' ' + config.author) %></span>
-  <div class="footer-end">
-    <% if (repoUrl) { %>
-    <div class="footer-pills" aria-label="开源与反馈">
-      <a href="<%= repoUrl %>" class="footer-pill" target="_blank" rel="noopener noreferrer">
-        <%- partial('_partial/icon', { name: 'github', size: 14, className: 'footer-pill-icon' }) %>
-        <span><%= repoLabel %></span>
-      </a>
-      <% if (issuesUrl) { %>
-      <a href="<%= issuesUrl %>" class="footer-pill footer-pill-issue" target="_blank" rel="noopener noreferrer">
-        <span class="footer-pill-spark" aria-hidden="true">✿</span>
-        <span><%= issuesLabel %></span>
-      </a>
-      <% } %>
-    </div>
-    <% } %>
+  <span><%= (theme.footer && theme.footer.copyright) || ('© ' + new Date().getFullYear() + ' ' + config.author) %></span>
+  <div class="footer-links">
     <% if (showSiteViews) { %>
-    <div class="footer-counter" id="busuanzi_container_site_pv" aria-label="站点访问量">
-      <span class="footer-counter-label">总访问</span>
-      <span class="counter-value" id="busuanzi_value_site_pv" aria-live="polite">—</span>
-    </div>
+    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     <% } %>
-    <% var footerLinks = (theme.footer && theme.footer.links) || []; %>
-    <% if (footerLinks.length) { %>
-    <nav class="footer-links" aria-label="页脚导航">
-      <% footerLinks.forEach(function(link, i) {
-        if (i > 0) { %><span class="footer-sep" aria-hidden="true">·</span><% }
-      %><a href="<%- url_for(link.url) %>"><%= link.text %></a><% }); %>
-    </nav>
+    <% if (repoUrl) { %>
+    <a href="<%= repoUrl %>" target="_blank" rel="noopener noreferrer"><%= repoCfg.label || 'GitHub' %></a>
     <% } %>
+    <% footerLinks.forEach(function (link) { %>
+    <a href="<%- url_for(link.url) %>"><%= link.text %></a>
+    <% }); %>
   </div>
 </footer>

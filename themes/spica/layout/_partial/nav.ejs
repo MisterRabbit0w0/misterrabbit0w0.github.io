@@ -1,41 +1,21 @@
 <%
-  var currentPath = (page.canonical_path || page.path || '').replace(/^\/|\/$/g, '');
-  var githubUser = 'misterrabbit0w0';
-  if (theme.social) {
-    theme.social.forEach(function(s) {
-      if (s.icon === 'github' && s.url) {
-        var parts = s.url.replace(/\/$/, '').split('/');
-        githubUser = parts[parts.length - 1] || githubUser;
-      }
-    });
-  }
+  var brandName = (theme.brand && theme.brand.logo) || config.author || 'Cedric';
+  var isWriting = is_archive() || is_post() || is_category() || is_tag() || page.type === 'categories' || page.type === 'tags';
+  var isProjects = page.layout === 'projects' || page.layout === 'project';
+  var isAbout = page.layout === 'about';
 %>
-<nav class="site-nav">
-  <a href="<%- url_for('/') %>" class="nav-logo"><%= theme.brand && theme.brand.logo || 'Astraea' %></a>
+<nav class="inner-nav" aria-label="主导航">
+  <a href="<%- url_for('/') %>" class="inner-brand">
+    <%- partial('_partial/icon', { name: 'star' }) %>
+    <span><%= brandName %></span>
+  </a>
 
-  <div class="nav-center">
-    <% (theme.nav || []).forEach(function(item) {
-      var itemPath = (item.path || '/').replace(/^\/|\/$/g, '');
-      var isActive = (itemPath === '' && currentPath === '') || (itemPath !== '' && currentPath.indexOf(itemPath) === 0);
-    %>
-      <a href="<%- url_for(item.path) %>" class="nav-pill<% if (isActive) { %> active<% } %>">
-        <%- partial('_partial/icon', { name: item.icon || 'home', size: 15, className: 'nav-pill-icon' }) %>
-        <span><%= item.name %></span>
-      </a>
-    <% }); %>
-  </div>
-
-  <div class="nav-actions">
-    <div class="theme-switch" role="group" aria-label="主题模式">
-      <button type="button" class="theme-switch-btn" data-theme-mode="light" aria-label="浅色模式" title="浅色">
-        <%- partial('_partial/icon', { name: 'sun', size: 16, className: 'theme-switch-icon' }) %>
-      </button>
-      <button type="button" class="theme-switch-btn" data-theme-mode="dark" aria-label="深色模式" title="深色">
-        <%- partial('_partial/icon', { name: 'moon', size: 16, className: 'theme-switch-icon' }) %>
-      </button>
-      <button type="button" class="theme-switch-btn" data-theme-mode="system" aria-label="跟随系统" title="跟随系统">
-        <%- partial('_partial/icon', { name: 'system', size: 16, className: 'theme-switch-icon' }) %>
-      </button>
-    </div>
+  <div class="inner-links">
+    <a href="<%- url_for('/archives/') %>" class="inner-link<%= isWriting ? ' is-current' : '' %>">Writing</a>
+    <a href="<%- url_for('/projects/') %>" class="inner-link<%= isProjects ? ' is-current' : '' %>">Projects</a>
+    <a href="<%- url_for('/about/') %>" class="inner-link<%= isAbout ? ' is-current' : '' %>">About</a>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    </button>
   </div>
 </nav>

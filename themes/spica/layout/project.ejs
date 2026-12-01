@@ -1,0 +1,108 @@
+<%
+  function fmtDate(date) {
+    if (!date) return '';
+    var d = new Date(date);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function readTime(html) {
+    var text = (html || '').replace(/<[^>]+>/g, '');
+    return Math.max(1, Math.round(text.length / 3 / 200)) + ' min';
+  }
+
+  var dateStr = fmtDate(page.date);
+  var updatedStr = fmtDate(page.updated);
+  var facts = [];
+  if (page.lang) facts.push(page.lang);
+  if (Array.isArray(page.tags) && page.tags.length) facts = facts.concat(page.tags);
+
+  var tocHtml = '';
+  try {
+    var content = page.content || '';
+    var re = /<h([234])[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g;
+    var m, tocs = [];
+    while ((m = re.exec(content)) !== null) {
+      tocs.push({ level: Number(m[1]), id: m[2], text: m[3].replace(/<[^>]+>/g, '').trim() });
+    }
+    if (tocs.length > 0) {
+      tocHtml = tocs.map(function (t) {
+        return '<a href="#' + t.id + '" class="toc-item toc-h' + t.level + '">' + t.text + '</a>';
+      }).join('');
+    }
+  } catch (e) {}
+%>
+
+<article class="post-shell">
+  <header class="post-header">
+    <div class="post-breadcrumb">
+      <a href="<%- url_for('/projects/') %>">Projects</a>
+      <span>/</span>
+      <span><%= page.title %></span>
+    </div>
+
+    <h1 class="post-title"><%= page.article_title || page.title %></h1>
+
+    <div class="post-meta">
+      <% if (dateStr) { %>
+        <time datetime="<%= dateStr %>"><%= dateStr %></time>
+        <span class="post-meta-sep" aria-hidden="true">·</span>
+      <% } %>
+      <span><%= readTime(page.content) %></span>
+      <% if (updatedStr && updatedStr !== dateStr) { %>
+        <span class="post-meta-sep" aria-hidden="true">·</span>
+        <span>更新于 <%= updatedStr %></span>
+      <% } %>
+      <% if (facts.length) { %>
+        <span class="post-meta-sep" aria-hidden="true">·</span>
+        <span><%= facts.join(' · ') %></span>
+      <% } %>
+    </div>
+
+    <% if (Array.isArray(page.links) && page.links.length) { %>
+    <div class="project-head-actions">
+      <% page.links.forEach(function (l) {
+        var isExt = /^https?:/.test(l.url || '');
+      %>
+        <a href="<%- isExt ? l.url : url_for(l.url) %>" class="action-link<%= l.primary ? ' is-primary' : '' %>"<% if (isExt) { %> target="_blank" rel="noopener noreferrer"<% } %>>
+          <span><%= l.text %></span>
+          <% if (l.primary && isExt) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
+        </a>
+      <% }); %>
+    </div>
+    <% } %>
+  </header>
+
+  <div class="post-body">
+    <%- page.content %>
+  </div>
+
+  <% if (page.prevProject || page.nextProject) { %>
+  <nav class="post-footer-nav" aria-label="相邻项目">
+    <% if (page.prevProject) { %>
+      <a href="<%- url_for(page.prevProject.detailUrl) %>" class="post-nav-link is-prev">
+        <span class="post-nav-label">← 上一个项目</span>
+        <span class="post-nav-title"><%= page.prevProject.title %></span>
+      </a>
+    <% } else { %>
+      <span></span>
+    <% } %>
+
+    <% if (page.nextProject) { %>
+      <a href="<%- url_for(page.nextProject.detailUrl) %>" class="post-nav-link is-next">
+        <span class="post-nav-label">下一个项目 →</span>
+        <span class="post-nav-title"><%= page.nextProject.title %></span>
+      </a>
+    <% } %>
+  </nav>
+  <% } %>
+
+  <% if (tocHtml) { %>
+  <aside class="post-toc-aside" aria-label="项目目录">
+    <div class="toc-rail">
+      <span class="toc-slug" aria-hidden="true"></span>
+      <%- tocHtml %>
+    </div>
+  </aside>
+  <% } %>
+</article>
