@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《小小算法书》中文版上线 — Cedric</title>
+<meta name="description" content="《The Little Book of Algorithms》的中文翻译，独立仓库 + VitePress 站点。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="小小算法书中文版">
+<meta property="og:url" content="https://misterrabbit0w0.github.io/projects/little-book-of-algorithms-zh/index.html">
+<meta property="og:site_name" content="Cedric · 织星">
+<meta property="og:description" content="《The Little Book of Algorithms》的中文翻译，独立仓库 + VitePress 站点。">
+<meta property="og:locale">
+<meta property="og:image" content="https://misterrabbit0w0.github.io/img/avatar/avatar.jpg">
+<meta property="article:published_time" content="2026-04-20T10:00:00.000Z">
+<meta property="article:author" content="Cedric">
+<meta property="article:tag" content="KaTeX">
+<meta property="article:tag" content="VitePress">
+<meta property="article:tag" content="算法">
+<meta property="article:tag" content="译本">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://misterrabbit0w0.github.io/img/avatar/avatar.jpg">
+<meta name="keywords" content="算法,前端,工具,开源">
+<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14111B" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+
+
+<script>
+(function () {
+  var pref = 'system';
+  try {
+    var saved = localStorage.getItem('spica_theme_mode');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+  } catch (e) {}
+  var resolved = (pref === 'light' || pref === 'dark')
+    ? pref
+    : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-color-mode', resolved);
+  document.documentElement.setAttribute('data-theme-pref', pref);
+})();
+</script>
+
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css">
+
+<link rel="stylesheet" href="/css/shared.css">
+<link rel="stylesheet" href="/css/page.css">
+
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body class="is-inner">
+
+  <div id="read-progress" aria-hidden="true"></div>
+  <div class="inner-shell">
+    
+<nav class="inner-nav" aria-label="主导航">
+  <a href="/" class="inner-brand">
+    
+<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.3 9.7 20.5 12 14.3 14.3 12 20.5 9.7 14.3 3.5 12 9.7 9.7Z"/></svg></span>
+
+    <span>Cedric</span>
+  </a>
+
+  <div class="inner-links">
+    <a href="/archives/" class="inner-link">Writing</a>
+    <a href="/projects/" class="inner-link is-current">Projects</a>
+    <a href="/about/" class="inner-link">About</a>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    </button>
+  </div>
+</nav>
+
+    <main class="inner-main">
+      
+
+<article class="post-shell">
+  <header class="post-header">
+    <div class="post-breadcrumb">
+      <a href="/projects/">Projects</a>
+      <span>/</span>
+      <span>小小算法书中文版</span>
+    </div>
+
+    <h1 class="post-title">《小小算法书》中文版上线</h1>
+
+    <div class="post-meta">
+      
+        <time datetime="2026-04-20">2026-04-20</time>
+        <span class="post-meta-sep" aria-hidden="true">·</span>
+      
+      <span>1 min</span>
+      
+      
+        <span class="post-meta-sep" aria-hidden="true">·</span>
+        <span>Markdown · 译本 · 算法 · KaTeX · VitePress</span>
+      
+    </div>
+
+    
+    <div class="project-head-actions">
+      
+        <a href="https://misterrabbit0w0.github.io/little-book-of-algorithms-zh/" class="action-link is-primary" target="_blank" rel="noopener noreferrer">
+          <span>在线阅读</span>
+          
+<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></span>
+
+        </a>
+      
+        <a href="https://github.com/misterrabbit0w0/little-book-of-algorithms-zh" class="action-link" target="_blank" rel="noopener noreferrer">
+          <span>GitHub 源码</span>
+          
+        </a>
+      
+    </div>
+    
+  </header>
+
+  <div class="post-body">
+    <p>花了几天时间，把《The Little Book of Algorithms》翻译成了中文版，部署在 <a href="https://misterrabbit0w0.github.io/little-book-of-algorithms-zh/">misterrabbit0w0.github.io&#x2F;little-book-of-algorithms-zh</a></p>
+<h2 id="基本情况"><a href="#基本情况" class="headerlink" title="基本情况"></a>基本情况</h2><ul>
+<li><strong>11 章</strong>，覆盖算法基础 → 字符串 → 图论 → 动态规划 → 机器学习 &#x2F; 深度学习</li>
+<li>中文用词尽量自然，保留原作的精炼节奏</li>
+</ul>
+<h2 id="几个小坑"><a href="#几个小坑" class="headerlink" title="几个小坑"></a>几个小坑</h2><p>翻译过程中踩到不少 markdown&#x2F;LaTeX 边界 bug：</p>
+<ul>
+<li>表格单元里的 <code>$|g|_2$</code> 会被 markdown-it 按 <code>|</code> 切列</li>
+<li><code>$$...$$</code> 块里碰到 <code>_{subscript}</code> 会被解析成 <code>&lt;em&gt;</code></li>
+<li>行首的 <code>+</code> 会被吃成列表项，把 <code>$$...$$</code> 劈成两半</li>
+<li>setext heading：公式块里单独一行 <code>=</code> 会把上一行变 <code>&lt;h1&gt;</code></li>
+</ul>
+<p>全部在 <a target="_blank" rel="noopener" href="https://github.com/misterrabbit0w0/little-book-of-algorithms-zh/blob/main/.vitepress/theme/index.ts">.vitepress&#x2F;theme&#x2F;index.ts</a> 里加了一层客户端 pass-0 解包 + regex 放宽解决了。</p>
+<h2 id="去哪读"><a href="#去哪读" class="headerlink" title="去哪读"></a>去哪读</h2><p><a href="https://misterrabbit0w0.github.io/little-book-of-algorithms-zh/">在线版</a>（KaTeX 即时渲染，响应式布局），源码在 <a target="_blank" rel="noopener" href="https://github.com/misterrabbit0w0/little-book-of-algorithms-zh">GitHub</a>。</p>
+<p>发现翻译问题或者排版 bug，欢迎来提 issue 和 PR。</p>
+
+  </div>
+
+  
+  <nav class="post-footer-nav" aria-label="相邻项目">
+    
+      <span></span>
+    
+
+    
+      <a href="/projects/misterrabbit0w0-github-io/" class="post-nav-link is-next">
+        <span class="post-nav-label">下一个项目 →</span>
+        <span class="post-nav-title">个人博客主题</span>
+      </a>
+    
+  </nav>
+  
+
+  
+  <aside class="post-toc-aside" aria-label="项目目录">
+    <div class="toc-rail">
+      <span class="toc-slug" aria-hidden="true"></span>
+      <a href="#基本情况" class="toc-item toc-h2">基本情况</a><a href="#几个小坑" class="toc-item toc-h2">几个小坑</a><a href="#去哪读" class="toc-item toc-h2">去哪读</a>
+    </div>
+  </aside>
+  
+</article>
+
+    </main>
+    
+<footer class="site-footer">
+  <span>© 2026 Cedric · 织星</span>
+  <div class="footer-links">
+    
+    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    
+    
+    <a href="https://github.com/misterrabbit0w0/misterrabbit0w0.github.io" target="_blank" rel="noopener noreferrer">GitHub</a>
+    
+    
+    <a href="/atom.xml">RSS</a>
+    
+    <a href="/sitemap.xml">Sitemap</a>
+    
+  </div>
+</footer>
+
+  </div>
+
+
+  <script src="/js/shared.js"></script>
+  <script>
+    window.initSpica({
+      themeMode: 'system',
+      counter: {
+        enable: true,
+        provider: "busuanzi",
+        script: "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"
+      }
+    });
+  </script>
+</body>
+</html>

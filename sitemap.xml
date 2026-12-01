@@ -2,15 +2,6 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
-    
-    <lastmod>2026-12-01</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
     <loc>https://misterrabbit0w0.github.io/categories/index.html</loc>
     
     <lastmod>2026-12-01</lastmod>
@@ -20,7 +11,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/projects/index.html</loc>
+    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
     
     <lastmod>2026-12-01</lastmod>
     
@@ -30,6 +21,15 @@
   
   <url>
     <loc>https://misterrabbit0w0.github.io/tags/index.html</loc>
+    
+    <lastmod>2026-12-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/projects/index.html</loc>
     
     <lastmod>2026-12-01</lastmod>
     
@@ -65,15 +65,6 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/2026/04/20/2026-04-20-little-book-of-algorithms-zh/</loc>
-    
-    <lastmod>2026-12-01</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
     <loc>https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/</loc>
     
     <lastmod>2026-12-01</lastmod>
@@ -91,15 +82,6 @@
     <priority>0.6</priority>
   </url>
   
-  <url>
-    <loc>https://misterrabbit0w0.github.io/2026/05/31/2026-04-20-hoshino-theme/</loc>
-    
-    <lastmod>2026-08-05</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
 
   <url>
     <loc>https://misterrabbit0w0.github.io/</loc>
@@ -108,62 +90,6 @@
     <priority>1.0</priority>
   </url>
 
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/Hexo/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/CSS/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/oklch/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/algorithms/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/KaTeX/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/VitePress/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/Agent/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/Prompt-Engineering/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
   
   <url>
     <loc>https://misterrabbit0w0.github.io/tags/love/</loc>
@@ -221,7 +147,28 @@
     <priority>0.2</priority>
   </url>
   
+  <url>
+    <loc>https://misterrabbit0w0.github.io/tags/Agent/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/tags/Prompt-Engineering/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
 
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/categories/articles/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
   
   <url>
     <loc>https://misterrabbit0w0.github.io/categories/tools/</loc>
@@ -231,21 +178,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/translation/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
     <loc>https://misterrabbit0w0.github.io/categories/AI/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/categories/articles/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
