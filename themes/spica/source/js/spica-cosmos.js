@@ -1079,24 +1079,14 @@
       }
     }
 
-    // Click-only graceful comet: performs a natural Newtonian grazing flyby / saddle bend (NO repetitive drain loop!)
-    spawnClickWisp(worldPt, posA, posB) {
+    // Click-only graceful comet: launches in a fresh random 3D direction and bends freely under two-body gravity!
+    spawnClickWisp(worldPt) {
       if (this.wisps.length >= 3) this.wisps.shift();
 
-      const midX = (posA[0] + posB[0]) * 0.35;
-      const midY = (posA[1] + posB[1]) * 0.35;
-      const midZ = (posA[2] + posB[2]) * 0.35;
-      const dx = midX - worldPt[0], dy = midY - worldPt[1], dz = midZ - worldPt[2];
-      const dist = Math.hypot(dx, dy, dz) || 1;
-      const nx = dx / dist, ny = dy / dist, nz = dz / dist;
-
-      // Subtle grazing deflection perpendicular in XY so the comet bends cleanly past the cores instead of head-on impact
-      const sLen = Math.hypot(nx, ny) || 1;
-      const sx = -ny / sLen, sy = nx / sLen;
-      const sgn = (worldPt[0] * ny - worldPt[1] * nx) >= 0 ? 1 : -1;
-      const graze = (0.30 + Math.random() * 0.16) * sgn;
-      const dir = norm3([nx * 0.92 + sx * graze, ny * 0.92 + sy * graze, nz * 0.92]);
-      const spd = 2.55 + Math.min(1.05, dist * 0.12);
+      const theta = Math.random() * Math.PI * 2;
+      const zBias = (Math.random() - 0.5) * 0.55;
+      const dir = norm3([Math.cos(theta), Math.sin(theta), zBias]);
+      const spd = 2.15 + Math.random() * 1.15;
 
       const isSakura = Math.random() > 0.42;
       const cr = isSakura ? 1.00 : 0.76;
@@ -1113,21 +1103,22 @@
         coreFade: 1.0
       });
 
-      // 11 soft sparkles dispersing organically at varied angles -> each bends along its OWN Newtonian curve!
+      // 11 soft sparkles dispersing isotropically in random 3D directions -> each curves naturally under gravity!
       const mr = isSakura ? 1.00 : 0.84;
       const mg = isSakura ? 0.72 : 0.94;
       const mb = isSakura ? 0.88 : 1.00;
       for (let i = 0; i < 11; i++) {
-        const a = (i / 11) * Math.PI * 2 + Math.random() * 0.42;
-        const sp = 0.35 + Math.random() * 0.62;
-        const ca = Math.cos(a), sa = Math.sin(a);
+        const a = Math.random() * Math.PI * 2;
+        const elev = (Math.random() - 0.5) * 0.9;
+        const sp = 0.45 + Math.random() * 0.95;
+        const ce = Math.cos(elev);
         this.motes.push({
           x: worldPt[0] + (Math.random() - 0.5) * 0.10,
           y: worldPt[1] + (Math.random() - 0.5) * 0.10,
           z: worldPt[2] + (Math.random() - 0.5) * 0.10,
-          vx: ca * sp + dir[0] * 0.85,
-          vy: sa * sp + dir[1] * 0.85,
-          vz: (Math.random() - 0.5) * 0.45 + dir[2] * 0.85,
+          vx: Math.cos(a) * ce * sp,
+          vy: Math.sin(a) * ce * sp,
+          vz: Math.sin(elev) * sp * 0.7,
           r: mr, g: mg, b: mb,
           size: 1.80 + Math.random() * 1.25,
           age: 0,
@@ -1981,7 +1972,7 @@
 
         if (this.dragMoved < 6 && e && this.lastCam && this.liveDust && !this.paused && !this.reducedMotion) {
           const wp = this.screenToWorld3D(e.clientX, e.clientY, this.lastCam);
-          this.liveDust.spawnClickWisp(wp, this.posA, this.posB);
+          this.liveDust.spawnClickWisp(wp);
         }
       };
       window.addEventListener('pointerup', endDrag);
