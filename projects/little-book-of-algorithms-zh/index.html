@@ -22,14 +22,12 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://misterrabbit0w0.github.io/img/avatar/avatar.jpg">
 <meta name="keywords" content="算法,前端,工具,开源">
-<meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14111B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="spica-theme-color" content="#FAF8F5">
 <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" id="spica-favicon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180">
+<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#D84F8C">
 
 
 <script>
@@ -44,6 +42,10 @@
     : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
   document.documentElement.setAttribute('data-color-mode', resolved);
   document.documentElement.setAttribute('data-theme-pref', pref);
+  var tc = document.getElementById('spica-theme-color');
+  if (tc && true) {
+    tc.setAttribute('content', resolved === 'dark' ? '#14111B' : '#FAF8F5');
+  }
 })();
 </script>
 
@@ -66,7 +68,7 @@
 <nav class="inner-nav" aria-label="主导航">
   <a href="/" class="inner-brand">
     
-<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.3 9.7 20.5 12 14.3 14.3 12 20.5 9.7 14.3 3.5 12 9.7 9.7Z"/></svg></span>
+<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8C12.62 9.32 14.2 11.24 19.2 12 14.2 12.76 12.62 14.68 12 21.2 11.38 14.68 9.8 12.76 4.8 12 9.8 11.24 11.38 9.32 12 2.8Z"/></svg></span>
 
     <span>Cedric</span>
   </a>
