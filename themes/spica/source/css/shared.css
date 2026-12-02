@@ -266,7 +266,7 @@ summary:focus-visible {
 }
 
 .inner-brand:hover .ic {
-  transform: rotate(90deg) scale(1.06);
+  transform: rotate(180deg) scale(1.06);
 }
 
 .inner-links {

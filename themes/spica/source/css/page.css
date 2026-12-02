@@ -97,7 +97,7 @@ body.is-diving .portal-ui {
 }
 
 .brand-mark:hover .brand-star {
-  transform: rotate(90deg) scale(1.08);
+  transform: rotate(180deg) scale(1.08);
 }
 
 .brand-mark:active {

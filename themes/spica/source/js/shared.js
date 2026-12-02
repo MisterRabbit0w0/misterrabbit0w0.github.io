@@ -1,6 +1,8 @@
 /**
  * Spica Shared Runtime
- * - Light / Dark / System theme engine with circular View Transition ripple
+ * - Light / Dark / System theme engine with circular View Transition ripple + theme-color sync
+ * - Spica Orbit favicon linkage (native loading spinner catch, navigation spin-up,
+ *   tab sleep/wake, theme toggle turn, and post reading progress ring)
  * - Pure-portal Spica Cosmos controller (sliding spring dock pill, desktop multi-level
  *   Writing menu with open delay + close delay + Safe Triangle, intent-revealed controls,
  *   and seamless dive navigation into Hexo inner pages)
@@ -13,6 +15,7 @@
   var STORAGE_KEY = 'spica_theme_mode';
   var NIGHT_START = 18;
   var DAY_START = 6;
+  var faviconCtl = null;
 
   var SVG_ICONS = {
     pause: '<svg viewBox="0 0 24 24"><path d="M9 6.5v11"/><path d="M15 6.5v11"/></svg>',
@@ -44,12 +47,20 @@
     try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) {}
   }
 
+  function syncThemeColor(resolved) {
+    var tc = document.getElementById('spica-theme-color');
+    if (!tc) return;
+    var isPortal = document.body && document.body.classList.contains('is-portal');
+    tc.setAttribute('content', isPortal ? '#0A0713' : (resolved === 'dark' ? '#14111B' : '#FAF8F5'));
+  }
+
   function applyColorMode(mode) {
     var resolved = resolveTheme(mode);
     var root = document.documentElement;
     root.classList.add('theme-switching');
     root.setAttribute('data-color-mode', resolved);
     root.setAttribute('data-theme-pref', mode);
+    syncThemeColor(resolved);
 
     var innerIcon = document.getElementById('inner-theme-icon');
     var innerBtn = document.getElementById('inner-theme-toggle');
@@ -75,6 +86,7 @@
     var run = function () {
       var resolved = applyColorMode(next);
       saveThemePref(next);
+      if (faviconCtl) faviconCtl.pulseTheme();
       if (onApplied) onApplied(resolved);
     };
 
@@ -92,6 +104,546 @@
     root.style.setProperty('--vt-y', y + 'px');
     root.style.setProperty('--vt-r', endR + 'px');
     document.startViewTransition(run);
+  }
+
+  /* ── Spica A3 Twin-Star 3D Favicon Linkage (64x64 Canvas PNG for reliable Chrome tab repaints) ── */
+  function createFaviconController() {
+    var linkEl = document.getElementById('spica-favicon');
+    var noop = {
+      catchSpin: function () {},
+      spinUp: function () {},
+      pulseTheme: function () {},
+      setProgress: function () {}
+    };
+    if (!linkEl) return noop;
+
+    // Safari caches dynamic data-URI favicons aggressively; keep its crisp native static SVG + mask-icon.
+    var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent || '');
+    if (isSafari) return noop;
+
+    var canvas = document.createElement('canvas');
+    var starCanvas = document.createElement('canvas');
+    if (!canvas.getContext || !starCanvas.getContext) return noop;
+    var SIZE = 64;
+    var SCALE = SIZE / 32; // 2x Retina coordinate scale
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    starCanvas.width = SIZE;
+    starCanvas.height = SIZE;
+    var ctx = canvas.getContext('2d');
+    var sctx = starCanvas.getContext('2d');
+    if (!ctx || !sctx) return noop;
+
+    // Purge any competing static rel="icon" / "shortcut icon" tags so Chrome never overrides our dynamic icon
+    Array.prototype.slice.call(document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')).forEach(function (el) {
+      if (el !== linkEl && el.parentNode) el.parentNode.removeChild(el);
+    });
+
+    var CX = 15.8;
+    var CY = 16.4;
+    var REST_RX = 13.4;
+    var REST_RY = 4.4;
+    var TILT_DEG = -30;
+    var TILT_RAD = (TILT_DEG * Math.PI) / 180;
+    var CT = Math.cos(TILT_RAD);
+    var ST = Math.sin(TILT_RAD);
+    var FRONT_START = 44;
+    var FRONT_END = 184;
+    var BACK_START = 184;
+    var BACK_END = 302;
+    var TOTAL_SWEEP = BACK_END - FRONT_START; // 258 deg flanking Spica B
+    var B_DEG = -16;
+    var FRAME_MS = 60; // ~16fps tuned to avoid Chrome tab-strip mutation throttling
+
+    function springOut(u) {
+      if (u <= 0) return 0;
+      if (u >= 1) return 1;
+      return 1 - Math.exp(-6.2 * u) * Math.cos(Math.PI * 1.65 * u);
+    }
+
+    function wFront(u) {
+      return 0.32 + 0.42 * u + 1.12 * Math.sin(Math.pow(u, 0.9) * Math.PI);
+    }
+
+    function wBack(u) {
+      return 0.74 * (1 - 0.50 * u);
+    }
+
+    function wGap(u) {
+      return 1.75 + 0.35 * u + 1.35 * Math.sin(u * Math.PI);
+    }
+
+    function ellipsePt(rx, ry, deg) {
+      var a = (deg * Math.PI) / 180;
+      var x0 = rx * Math.cos(a);
+      var y0 = ry * Math.sin(a);
+      return [CX + x0 * CT - y0 * ST, CY + x0 * ST + y0 * CT];
+    }
+
+    function traceStar(c, rx, ry, ax, ay, bx, by) {
+      c.beginPath();
+      c.moveTo(0, -ry);
+      c.bezierCurveTo(ax, -by, bx, -ay, rx, 0);
+      c.bezierCurveTo(bx, ay, ax, by, 0, ry);
+      c.bezierCurveTo(-ax, by, -bx, ay, -rx, 0);
+      c.bezierCurveTo(-bx, -ay, -ax, -by, 0, -ry);
+      c.closePath();
+    }
+
+    function traceRibbon(c, rx, ry, a1, a2, wFn, steps) {
+      var N = steps || 32;
+      var out = [];
+      var inn = [];
+      for (var i = 0; i <= N; i++) {
+        var u = i / N;
+        var a = ((a1 + (a2 - a1) * u) * Math.PI) / 180;
+        var nx0 = Math.cos(a) / rx;
+        var ny0 = Math.sin(a) / ry;
+        var nl = Math.hypot(nx0, ny0) || 1;
+        var ux = nx0 / nl;
+        var uy = ny0 / nl;
+        var hw = 0.5 * wFn(u);
+        var px = rx * Math.cos(a);
+        var py = ry * Math.sin(a);
+        var ox0 = px + ux * hw;
+        var oy0 = py + uy * hw;
+        var ix0 = px - ux * hw;
+        var iy0 = py - uy * hw;
+        out.push([CX + ox0 * CT - oy0 * ST, CY + ox0 * ST + oy0 * CT]);
+        inn.push([CX + ix0 * CT - iy0 * ST, CY + ix0 * ST + iy0 * CT]);
+      }
+      c.beginPath();
+      c.moveTo(out[0][0], out[0][1]);
+      for (var j = 1; j <= N; j++) c.lineTo(out[j][0], out[j][1]);
+      for (var k = N; k >= 0; k--) c.lineTo(inn[k][0], inn[k][1]);
+      c.closePath();
+    }
+
+    function quantizeRatio(ratio) {
+      var clamped = Math.max(0, Math.min(1, ratio || 0));
+      return clamped <= 0.02 ? 0 : (clamped >= 0.985 ? 25 : Math.round(clamped * 25));
+    }
+
+    function readScrollBucket() {
+      var bar = document.getElementById('read-progress');
+      if (!bar) return 0;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - doc.clientHeight;
+      var y = window.scrollY !== undefined ? window.scrollY : (doc.scrollTop || 0);
+      return max > 0 ? quantizeRatio(y / max) : 0;
+    }
+
+    var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var initBucket = readScrollBucket();
+    var state = {
+      darkChrome: !!(darkQuery && darkQuery.matches),
+      sleeping: !!document.hidden,
+      progress: initBucket / 25,
+      progressBucket: initBucket,
+      completedOnce: initBucket === 25,
+      caught: false,
+      anim: null, // 'catch' | 'spinup' | 'wake' | 'theme' | 'complete'
+      rafId: null,
+      lastCommit: 0,
+      lastSig: ''
+    };
+
+    function renderFrame(params) {
+      var d = state.darkChrome;
+      var sleep = !!params.sleep;
+      var ink = sleep ? (d ? '#8E8899' : '#8A868E') : (d ? '#F6F3F8' : '#181818');
+      var accent = sleep ? (d ? '#8E8899' : '#8A868E') : (d ? '#F29CC3' : '#D84F8C');
+
+      var rx = params.rx !== undefined ? params.rx : REST_RX;
+      var ry = params.ry !== undefined ? params.ry : REST_RY;
+      var dotParam = params.dotParam !== undefined ? params.dotParam : B_DEG;
+      var starScale = params.starScale !== undefined ? params.starScale : (sleep ? 0.90 : 1);
+      var starRot = params.starRot !== undefined ? params.starRot : 0;
+      var starOp = params.starOp !== undefined ? params.starOp : (sleep ? 0.54 : 1);
+      var bScale = params.bScale !== undefined ? params.bScale : (sleep ? 0.86 : 1);
+      var bRot = params.bRot !== undefined ? params.bRot : 0;
+      var bOp = params.bOp !== undefined ? params.bOp : (sleep ? 0.52 : 1);
+
+      var prog = params.progress !== undefined
+        ? params.progress
+        : (params.showProgress ? state.progress : 0);
+      var hasProg = prog > 0.005;
+
+      var defaultBackOp = sleep ? 0.18 : (hasProg ? (d ? 0.20 : 0.16) : (d ? 0.40 : 0.34));
+      var defaultFrontOp = sleep ? 0.30 : (hasProg ? (d ? 0.20 : 0.16) : (d ? 0.84 : 0.78));
+      var backOp = params.backOp !== undefined ? params.backOp : defaultBackOp;
+      var frontOp = params.frontOp !== undefined ? params.frontOp : defaultFrontOp;
+      var ribbonColor = params.ribbonAccent ? accent : ink;
+
+      var sig = [
+        d ? 1 : 0, sleep ? 1 : 0, rx.toFixed(2), ry.toFixed(2), dotParam.toFixed(1),
+        starScale.toFixed(3), starRot.toFixed(1), bScale.toFixed(3), bRot.toFixed(1),
+        backOp.toFixed(2), frontOp.toFixed(2), params.ribbonAccent ? 1 : 0,
+        hasProg ? prog.toFixed(3) : '0'
+      ].join('|');
+      if (sig === state.lastSig) return null;
+      state.lastSig = sig;
+
+      // Clear and set 2x Retina coordinate transform (32x32 -> 64x64)
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.clearRect(0, 0, 32, 32);
+
+      // 1. Back orbital ribbon (behind Spica A)
+      ctx.save();
+      ctx.globalAlpha = backOp;
+      ctx.fillStyle = ribbonColor;
+      traceRibbon(ctx, rx, ry, BACK_START, BACK_END, wBack, 24);
+      ctx.fill();
+      ctx.restore();
+
+      // 1b. Sakura progress back ribbon (when reading > 54%, past left bend 184 deg)
+      var endDeg = hasProg ? FRONT_START + TOTAL_SWEEP * Math.min(1, prog) : FRONT_START;
+      if (hasProg && endDeg > BACK_START + 0.5) {
+        var bFrac = (endDeg - BACK_START) / (BACK_END - BACK_START);
+        ctx.save();
+        ctx.globalAlpha = sleep ? 0.34 : 0.92;
+        ctx.fillStyle = accent;
+        traceRibbon(ctx, rx, ry, BACK_START, endDeg, function (u) {
+          return wBack(u * bFrac) + 0.24;
+        }, Math.max(8, Math.round(24 * bFrac)));
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Sculpted Spica A star on scratch canvas with optical crossover gap carved via destination-out
+      sctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      sctx.clearRect(0, 0, 32, 32);
+      sctx.save();
+      sctx.globalCompositeOperation = 'source-over';
+      sctx.globalAlpha = starOp;
+      sctx.fillStyle = ink;
+      sctx.translate(15.4, 16.0);
+      if (Math.abs(starRot) > 0.05) sctx.rotate((starRot * Math.PI) / 180);
+      if (Math.abs(starScale - 1) > 0.002) sctx.scale(starScale, starScale);
+      traceStar(sctx, 7.3, 10.1, 0.60, 0.80, 2.20, 2.82);
+      sctx.fill();
+      sctx.restore();
+
+      sctx.save();
+      sctx.globalCompositeOperation = 'destination-out';
+      sctx.fillStyle = '#000';
+      traceRibbon(sctx, rx, ry, FRONT_START - 2, FRONT_END + 2, wGap, 32);
+      sctx.fill();
+      sctx.restore();
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(starCanvas, 0, 0);
+      ctx.restore();
+
+      // 3. Foreground tapered orbital ribbon (sweeping in front of Spica A)
+      ctx.save();
+      ctx.globalAlpha = frontOp;
+      ctx.fillStyle = ribbonColor;
+      traceRibbon(ctx, rx, ry, FRONT_START, FRONT_END, wFront, 32);
+      ctx.fill();
+      ctx.restore();
+
+      // 3b. Sakura progress front ribbon (clearly legible at 16x16 in Chrome tabs)
+      if (hasProg) {
+        var fEnd = Math.min(FRONT_END, endDeg);
+        if (fEnd > FRONT_START + 0.5) {
+          var fFrac = (fEnd - FRONT_START) / (FRONT_END - FRONT_START);
+          ctx.save();
+          ctx.globalAlpha = sleep ? 0.40 : 1.0;
+          ctx.fillStyle = accent;
+          traceRibbon(ctx, rx, ry, FRONT_START, fEnd, function (u) {
+            return wFront(u * fFrac) + 0.24;
+          }, Math.max(8, Math.round(32 * fFrac)));
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 4. Companion sakura starlet Spica B
+      var bPt = ellipsePt(rx, ry, dotParam);
+      ctx.save();
+      ctx.globalAlpha = bOp;
+      ctx.fillStyle = accent;
+      ctx.translate(bPt[0], bPt[1]);
+      if (Math.abs(bRot) > 0.05) ctx.rotate((bRot * Math.PI) / 180);
+      if (Math.abs(bScale - 1) > 0.002) ctx.scale(bScale, bScale);
+      traceStar(ctx, 3.45, 3.95, 0.40, 0.46, 1.22, 1.38);
+      ctx.fill();
+      ctx.restore();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function commit(params) {
+      var dataUrl = renderFrame(params);
+      if (!dataUrl) return;
+      // Append fresh <link rel="icon" type="image/png"> before removing old one so Blink reliably triggers DidUpdateFaviconURL with zero blank flash
+      var nextLink = document.createElement('link');
+      nextLink.id = 'spica-favicon';
+      nextLink.rel = 'icon';
+      nextLink.type = 'image/png';
+      nextLink.href = dataUrl;
+      var head = document.head || document.getElementsByTagName('head')[0];
+      if (!head) return;
+      head.appendChild(nextLink);
+      if (linkEl && linkEl !== nextLink && linkEl.parentNode) {
+        linkEl.parentNode.removeChild(linkEl);
+      }
+      linkEl = nextLink;
+    }
+
+    function stopAnim() {
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      state.anim = null;
+    }
+
+    function renderIdle() {
+      commit({
+        sleep: state.sleeping,
+        showProgress: true
+      });
+    }
+
+    function runOneShot(name, durationMs, frameFn, doneFn) {
+      stopAnim();
+      if (motionReduced() || state.sleeping) {
+        renderIdle();
+        return;
+      }
+      state.anim = name;
+      state.lastCommit = 0;
+      var start = performance.now();
+
+      function tick(now) {
+        if (state.anim !== name) return;
+        var t = Math.min(1, (now - start) / durationMs);
+        if (t >= 1 || now - state.lastCommit >= FRAME_MS) {
+          state.lastCommit = now;
+          commit(frameFn(t));
+        }
+        if (t < 1) {
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          state.rafId = null;
+          state.anim = null;
+          if (doneFn) doneFn();
+          else renderIdle();
+        }
+      }
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function catchSpin() {
+      state.caught = true;
+      var liveBucket = readScrollBucket();
+      if (liveBucket > state.progressBucket) {
+        state.progressBucket = liveBucket;
+        state.progress = liveBucket / 25;
+        if (liveBucket === 25) state.completedOnce = true;
+      }
+
+      runOneShot('catch', 480, function (t) {
+        var curBucket = readScrollBucket();
+        if (curBucket > state.progressBucket) {
+          state.progressBucket = curBucket;
+          state.progress = curBucket / 25;
+          if (curBucket === 25) state.completedOnce = true;
+        }
+        var d = state.darkChrome;
+        var s = springOut(t);
+        var e = 1 - Math.pow(1 - t, 2);
+        var targetP = state.progress;
+        var hasProg = targetP > 0.005;
+
+        // End opacities match renderIdle() identically -> ZERO jump on settle at any scroll %!
+        var endBackOp = hasProg ? (d ? 0.20 : 0.16) : (d ? 0.40 : 0.34);
+        var endFrontOp = hasProg ? (d ? 0.20 : 0.16) : (d ? 0.84 : 0.78);
+        var startBackOp = d ? 0.56 : 0.50;
+        var startFrontOp = d ? 0.90 : 0.84;
+
+        return {
+          rx: 12.2 + (REST_RX - 12.2) * s,
+          ry: Math.max(3.6, 12.2 + (REST_RY - 12.2) * s),
+          dotParam: B_DEG - 180 * (1 - s),
+          starScale: 0.74 + 0.26 * s,
+          starRot: -20 * (1 - s),
+          bRot: 180 * (1 - s),
+          backOp: startBackOp + (endBackOp - startBackOp) * e,
+          frontOp: startFrontOp + (endFrontOp - startFrontOp) * e,
+          progress: hasProg ? targetP * Math.min(1, Math.max(0, s)) : 0
+        };
+      });
+    }
+
+    function spinUp(durationMs) {
+      if (motionReduced() || state.sleeping) return;
+      var dur = durationMs || 220;
+      runOneShot('spinup', dur, function (t) {
+        var easeIn = t * t;
+        return {
+          rx: REST_RX + (12.2 - REST_RX) * easeIn,
+          ry: REST_RY + (11.2 - REST_RY) * easeIn,
+          dotParam: B_DEG + 145 * easeIn,
+          starScale: 1 - 0.18 * easeIn,
+          starRot: 24 * easeIn,
+          bRot: 120 * easeIn,
+          backOp: 0.40 + 0.32 * easeIn,
+          frontOp: 0.84 + 0.12 * easeIn,
+          ribbonAccent: true,
+          progress: 0
+        };
+      }, function () {
+        // Hold unfolded launch silhouette briefly while browser takes over with native spinner
+      });
+    }
+
+    function wake() {
+      runOneShot('wake', 340, function (t) {
+        var s = springOut(t);
+        var pulse = Math.sin(t * Math.PI);
+        return {
+          starRot: -24 * (1 - s),
+          starScale: 1 + 0.06 * pulse,
+          bScale: 1 + 0.22 * pulse,
+          bRot: 180 * (1 - s),
+          showProgress: true
+        };
+      });
+    }
+
+    function pulseTheme() {
+      runOneShot('theme', 380, function (t) {
+        var s = springOut(t);
+        var pulse = Math.sin(t * Math.PI);
+        return {
+          starRot: 180 * s,
+          starScale: 1 + 0.06 * pulse,
+          bScale: 1 + 0.16 * pulse,
+          bRot: -180 * s,
+          showProgress: true
+        };
+      });
+    }
+
+    function pulseComplete() {
+      runOneShot('complete', 380, function (t) {
+        var s = springOut(t);
+        var pulse = Math.sin(t * Math.PI);
+        return {
+          starScale: 1 + 0.07 * pulse,
+          bScale: 1 + 0.30 * pulse,
+          bRot: 180 * s,
+          showProgress: true
+        };
+      });
+    }
+
+    function setProgress(ratio) {
+      var clamped = Math.max(0, Math.min(1, ratio || 0));
+      var bucket = quantizeRatio(clamped);
+      state.progress = bucket / 25;
+
+      if (clamped < 0.85) state.completedOnce = false;
+      if (bucket === state.progressBucket) return;
+      state.progressBucket = bucket;
+
+      if (!state.caught) {
+        if (bucket === 25) state.completedOnce = true;
+        return;
+      }
+
+      if (bucket === 25 && !state.completedOnce && !state.sleeping && !state.anim) {
+        state.completedOnce = true;
+        pulseComplete();
+        return;
+      }
+      if (!state.anim) renderIdle();
+    }
+
+    if (darkQuery) {
+      var onSchemeChange = function (e) {
+        state.darkChrome = !!e.matches;
+        if (!state.anim) renderIdle();
+      };
+      if (typeof darkQuery.addEventListener === 'function') {
+        darkQuery.addEventListener('change', onSchemeChange);
+      } else if (typeof darkQuery.addListener === 'function') {
+        darkQuery.addListener(onSchemeChange);
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      state.sleeping = !!document.hidden;
+      if (state.sleeping) {
+        stopAnim();
+        renderIdle();
+      } else {
+        wake();
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      var href = a.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#' || /^(mailto:|tel:|javascript:)/i.test(href)) return;
+      try {
+        var dest = new URL(a.href, window.location.href);
+        if (dest.origin !== window.location.origin) return;
+        if (dest.pathname === window.location.pathname && dest.search === window.location.search) return;
+      } catch (err) {
+        return;
+      }
+      if (!motionReduced() && !state.sleeping) {
+        stopAnim();
+        commit({
+          rx: 12.6,
+          ry: 9.2,
+          dotParam: B_DEG + 95,
+          starScale: 0.86,
+          starRot: 18,
+          bRot: 90,
+          backOp: 0.62,
+          frontOp: 0.92,
+          ribbonAccent: true,
+          progress: 0
+        });
+      }
+    });
+
+    window.addEventListener('pageshow', function (ev) {
+      if (ev.persisted) {
+        state.sleeping = !!document.hidden;
+        if (!state.sleeping) catchSpin();
+        else renderIdle();
+      }
+    });
+
+    var loadFallback = null;
+    function triggerInitialCatch() {
+      if (state.caught) return;
+      clearTimeout(loadFallback);
+      catchSpin();
+    }
+
+    if (document.readyState === 'complete') {
+      triggerInitialCatch();
+    } else {
+      window.addEventListener('load', triggerInitialCatch, { once: true });
+      loadFallback = setTimeout(triggerInitialCatch, 600);
+    }
+
+    return {
+      catchSpin: catchSpin,
+      spinUp: spinUp,
+      pulseTheme: pulseTheme,
+      setProgress: setProgress
+    };
   }
 
   /* ── Portal Homepage Controller ── */
@@ -138,6 +690,7 @@
       }
       document.body.classList.add('is-diving');
       engine.setDive(true);
+      if (faviconCtl) faviconCtl.spinUp(220);
       setTimeout(function () {
         window.location.href = url;
       }, 240);
@@ -672,7 +1225,10 @@
       var doc = document.documentElement;
       if (bar) {
         var max = doc.scrollHeight - doc.clientHeight;
-        bar.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+        var scrollY = window.scrollY !== undefined ? window.scrollY : (doc.scrollTop || 0);
+        var ratio = max > 0 ? Math.max(0, Math.min(1, scrollY / max)) : 0;
+        bar.style.width = (ratio * 100) + '%';
+        if (faviconCtl) faviconCtl.setProgress(ratio);
       }
       if (sections.length) {
         var active = sections[0];
@@ -777,6 +1333,8 @@
     cfg = cfg || {};
     var pref = getSavedThemePref(cfg.themeMode || 'system');
     var resolved = applyColorMode(pref);
+    faviconCtl = createFaviconController();
+    window.spicaFavicon = faviconCtl;
 
     var innerThemeBtn = document.getElementById('inner-theme-toggle');
     if (innerThemeBtn) {
