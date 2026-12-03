@@ -3,6 +3,7 @@
 const { readdirSync, readFileSync, existsSync } = require('fs');
 const { join, basename, extname } = require('path');
 const fm = require('hexo-front-matter');
+const { enhanceContentHtml } = require('./post-enhance');
 
 function normalizeLegacyPath(p) {
   let s = String(p || '').trim().replace(/^\/+/, '');
@@ -127,7 +128,7 @@ hexo.extend.generator.register('spica-projects', async function () {
         lang: item.lang,
         tags: item.tags,
         links: item.links,
-        content: rendered.content || '',
+        content: enhanceContentHtml(hexo, rendered.content || '', item.filePath.replace(/\.[^.]+$/, '')),
         prevProject: i > 0 ? articleProjects[i - 1] : null,
         nextProject: i < articleProjects.length - 1 ? articleProjects[i + 1] : null
       }

@@ -25,10 +25,11 @@ hexo new draft "标题" # 创建草稿
 - **`scaffolds/`** — 新建内容的模板（post、page、draft）
 - **`themes/spica/`** — 自制主题（当前启用）
   - **`_config.yml`** — 主题配置（brand、nav、social、counter、about、footer、effects）
-  - **`layout/`** — EJS 模板：`layout.ejs`（门户与内页分流骨架）、`index.ejs`（`100dvh` 纯入口双星系门户 + Writing 多级安全三角菜单）、`archive.ejs`（文章列表，被 category/tag 复用）、`post.ejs`（单篇 + 浮动无边框 TOC + 阅读进度）、`page.ejs`（按 `page.layout` / `page.type` 分流 projects/about/categories/tags/default）、`404.ejs`
-  - **`source/css/`** — `shared.css`（全局 tokens、暖纸白/暗夜、字体与壳层）+ `page.css`（门户首屏与各内页样式）
-  - **`source/js/`** — `spica-cosmos.js`（首屏 38 万粒子 WebGL2 双星系交互引擎）+ `shared.js`（主题切换、安全三角菜单、代码块复制、图片灯箱、TOC 与筛选）
-  - **`scripts/`** — `projects-generator.js`、`404-middleware.js`、`banner.js`、`post-tags.js` 文章组件 tag plugin（`{% spoiler %}`、`{% dialogue %}`、`{% rating %}`、`{% linkcard %}`、`{% gallery %}`）
+  - **`layout/`** — EJS 模板：`layout.ejs`（门户与内页分流骨架 + skip link）、`index.ejs`（`100dvh` 纯入口双星系门户 + Writing/Projects 多级安全三角与键盘菜单）、`archive.ejs`（文章列表与跨页筛选索引，被 category/tag 复用）、`post.ejs` / `project.ejs`（单篇与项目详情 + 桌面无边框 TOC + `<1240px` 浮动目录抽屉 + 阅读进度）、`page.ejs`（按 `page.layout` / `page.type` 分流 projects/about/categories/tags/default）、`404.ejs`
+  - **`source/css/`** — `shared.css`（OKLCH 全局 tokens、暖纸白/暗夜、字体回退度量、打印样式与壳层）+ `page.css`（门户首屏与各内页样式）
+  - **`source/js/`** — `spica-cosmos.js`（首屏 WebGL2 双星系交互引擎，支持 Worker 异步生成、自适应 DPR 帧预算与 `webglcontextlost` 恢复）+ `shared.js`（三态主题切换 `prefers-color-scheme`、安全三角与键盘菜单、代码块复制与横滚提示、无障碍灯箱、TOC 抽屉、剧透触屏显隐与筛选）
+  - **`scripts/`** — `helpers.js`（中英+代码阅读时长、TOC 与摘要 helper）、`post-enhance.js`（构建期零 CLS 代码块封装、本地图片尺寸与 `alt` 补齐、表格滚动容器）、`projects-generator.js`、`404-middleware.js`、`banner.js`、`post-tags.js` 文章组件 tag plugin（`{% spoiler %}`、`{% dialogue %}`、`{% rating %}`、`{% linkcard %}`、`{% gallery %}`）
+- **`test/theme.test.mjs`** — 构建产物与 OKLCH 对比度回归测试（`npm test`）
 
 ## Deployment
 

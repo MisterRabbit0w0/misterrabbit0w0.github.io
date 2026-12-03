@@ -1,12 +1,23 @@
 /* ==========================================================================
    Spica Design System — Global Tokens, Typography, Shell & Navigation
    - 90% Warm Neutral (Paper Light / Obsidian Night) + 10% Single Spica Sakura
+   - Perceptually uniform OKLCH color scale (WCAG 2.2 AA & APCA verified)
    - Strict 4px grid, 1.5x generous whitespace, scaled 8px-40px radii
-   - Maple Mono CN true multi-weight hierarchy (400 / 500 / 600 / 700)
+   - Maple Mono CN true multi-weight hierarchy (400 / 500 / 600 / 700 / Italic)
    - Zero nested cards, zero box-in-box, zero divider clutter
    ========================================================================== */
 
+@font-face {
+  font-family: "Maple Mono CN Fallback";
+  src: local("SF Mono"), local("Menlo"), local("PingFang SC"), local("Consolas");
+  size-adjust: 100%;
+  ascent-override: 96%;
+  descent-override: 24%;
+}
+
 :root {
+  color-scheme: light;
+
   /* Strict 4px spacing grid */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -29,72 +40,82 @@
   --r-2xl: 40px;
 
   /* Maple Mono CN explicit multi-weight font tokens (jsDelivr split families) */
-  --font-regular:  "Maple Mono CN", "PingFang SC", ui-monospace, SFMono-Regular, monospace;
-  --font-medium:   "Maple Mono CN Medium", "Maple Mono CN", "PingFang SC", ui-monospace, monospace;
-  --font-semibold: "Maple Mono CN SemiBold", "Maple Mono CN", "PingFang SC", ui-monospace, monospace;
-  --font-bold:     "Maple Mono CN", "PingFang SC", ui-monospace, monospace;
-  --font-italic:   "Maple Mono CN Italic", "Maple Mono CN", "PingFang SC", ui-monospace, monospace;
+  --font-regular:  "Maple Mono CN", "Maple Mono CN Fallback", "PingFang SC", ui-monospace, SFMono-Regular, monospace;
+  --font-medium:   "Maple Mono CN Medium", "Maple Mono CN", "Maple Mono CN Fallback", "PingFang SC", ui-monospace, monospace;
+  --font-semibold: "Maple Mono CN SemiBold", "Maple Mono CN", "Maple Mono CN Fallback", "PingFang SC", ui-monospace, monospace;
+  --font-bold:     "Maple Mono CN", "Maple Mono CN Fallback", "PingFang SC", ui-monospace, monospace;
+  --font-italic:   "Maple Mono CN", "Maple Mono CN Fallback", "PingFang SC", ui-monospace, monospace;
 
   /* Apple-grade damped spring curves */
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Spica Portal Night tokens (for 100dvh Cosmos Homepage) */
-  --portal-bg: #0A0713;
-  --portal-ink: #F6F3F8;
-  --portal-ink-soft: rgba(246, 243, 248, 0.68);
-  --portal-ink-muted: rgba(246, 243, 248, 0.42);
-  --portal-accent: #F29CC3;
-  --portal-accent-soft: rgba(242, 156, 195, 0.14);
-  --portal-surface: rgba(18, 14, 28, 0.80);
-  --portal-hover: rgba(246, 243, 248, 0.08);
-  --portal-hairline: rgba(246, 243, 248, 0.09);
+  --portal-bg: oklch(0.145 0.028 296);
+  --portal-ink: oklch(0.962 0.008 308);
+  --portal-ink-soft: oklch(0.825 0.014 304);
+  --portal-ink-muted: oklch(0.680 0.020 300);
+  --portal-accent: oklch(0.805 0.118 352);
+  --portal-accent-soft: oklch(0.805 0.118 352 / 0.15);
+  --portal-surface: oklch(0.180 0.028 296 / 0.84);
+  --portal-hover: oklch(0.962 0.008 308 / 0.09);
+  --portal-hairline: oklch(0.962 0.008 308 / 0.11);
 
   /* Spica Warm Paper Light tokens (default inner pages) */
-  --surface: #FAF8F5;
-  --surface-subtle: #F2EFE9;
-  --surface-hover: rgba(24, 24, 24, 0.045);
-  --surface-hairline: rgba(24, 24, 24, 0.08);
-  --ink: #181818;
-  --ink-soft: #3D3B40;
-  --ink-muted: #6A6A6A;
-  --accent: #D84F8C;
-  --accent-soft: rgba(216, 79, 140, 0.10);
-  --accent-hover: #C23D78;
+  --surface: oklch(0.980 0.006 75);
+  --surface-subtle: oklch(0.953 0.008 75);
+  --surface-hover: oklch(0.205 0.004 290 / 0.048);
+  --surface-hairline: oklch(0.205 0.004 290 / 0.09);
+  --surface-glass: oklch(0.980 0.006 75 / 0.86);
+  --ink: oklch(0.205 0.004 290);
+  --ink-soft: oklch(0.355 0.010 296);
+  --ink-muted: oklch(0.515 0.010 296);
+  --accent: oklch(0.535 0.188 355);
+  --accent-soft: oklch(0.535 0.188 355 / 0.09);
+  --accent-hover: oklch(0.485 0.185 354);
+  --on-accent: oklch(0.990 0.004 75);
 
-  /* Syntax highlighting tokens (restrained, strictly for code blocks) */
-  --code-bg: #F3EFE9;
-  --code-fg: #2B2830;
-  --code-comment: #8B8594;
-  --code-keyword: #8E56B8;
-  --code-string: #2D8A6B;
-  --code-number: #B87228;
-  --code-title: #C9457E;
-  --code-meta: #6B65A8;
-  --gold: #D4943A;
+  /* Syntax highlighting tokens (restrained, strictly for code blocks, WCAG AA + APCA verified) */
+  --code-bg: oklch(0.953 0.008 75);
+  --code-fg: oklch(0.275 0.012 296);
+  --code-comment: oklch(0.525 0.018 296);
+  --code-keyword: oklch(0.490 0.165 305);
+  --code-string: oklch(0.485 0.115 162);
+  --code-number: oklch(0.500 0.125 60);
+  --code-title: oklch(0.515 0.182 354);
+  --code-meta: oklch(0.490 0.135 268);
+  --code-var: oklch(0.490 0.130 22);
+  --code-punct: oklch(0.485 0.014 296);
+  --gold: oklch(0.545 0.130 72);
 }
 
 [data-color-mode="dark"] {
-  --surface: #14111B;
-  --surface-subtle: #1C1826;
-  --surface-hover: rgba(244, 241, 246, 0.065);
-  --surface-hairline: rgba(244, 241, 246, 0.09);
-  --ink: #F4F1F6;
-  --ink-soft: #CFC9D8;
-  --ink-muted: #9890A4;
-  --accent: #F29CC3;
-  --accent-soft: rgba(242, 156, 195, 0.14);
-  --accent-hover: #F7B5D3;
+  color-scheme: dark;
 
-  --code-bg: #1B1726;
-  --code-fg: #E8E3F0;
-  --code-comment: #857D94;
-  --code-keyword: #C69EF2;
-  --code-string: #72CFAF;
-  --code-number: #E8B468;
-  --code-title: #F29CC3;
-  --code-meta: #9BA6F2;
-  --gold: #E6B265;
+  --surface: oklch(0.185 0.022 296);
+  --surface-subtle: oklch(0.220 0.026 296);
+  --surface-hover: oklch(0.958 0.008 300 / 0.07);
+  --surface-hairline: oklch(0.958 0.008 300 / 0.10);
+  --surface-glass: oklch(0.195 0.024 296 / 0.86);
+  --ink: oklch(0.958 0.008 300);
+  --ink-soft: oklch(0.862 0.014 298);
+  --ink-muted: oklch(0.772 0.018 296);
+  --accent: oklch(0.805 0.118 352);
+  --accent-soft: oklch(0.805 0.118 352 / 0.14);
+  --accent-hover: oklch(0.855 0.100 352);
+  --on-accent: oklch(0.185 0.022 296);
+
+  --code-bg: oklch(0.215 0.026 296);
+  --code-fg: oklch(0.920 0.014 298);
+  --code-comment: oklch(0.695 0.026 296);
+  --code-keyword: oklch(0.795 0.125 304);
+  --code-string: oklch(0.800 0.110 165);
+  --code-number: oklch(0.820 0.112 72);
+  --code-title: oklch(0.805 0.118 352);
+  --code-meta: oklch(0.785 0.110 266);
+  --code-var: oklch(0.805 0.115 26);
+  --code-punct: oklch(0.745 0.020 296);
+  --gold: oklch(0.815 0.112 72);
 }
 
 /* Smooth cross-document navigation where supported */
@@ -153,6 +174,10 @@ body {
   transition: background-color 260ms ease, color 260ms ease;
 }
 
+body.is-portal {
+  color-scheme: dark;
+}
+
 body.lightbox-open {
   overflow: hidden;
 }
@@ -176,9 +201,31 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Visually hidden skip link revealed on keyboard focus */
+.skip-link {
+  position: fixed;
+  top: var(--sp-3);
+  left: var(--sp-4);
+  z-index: 100;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-medium);
+  font-weight: 500;
+  font-size: 13px;
+  transform: translateY(-200%);
+  transition: transform 180ms var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 /* ── Reicon Specification: 18px icon inside 24x24 frame, 1.5px stroke ── */
@@ -202,7 +249,7 @@ summary:focus-visible {
   stroke-linejoin: round;
 }
 
-/* ── Reading Progress Bar (1px Spica Sakura Accent on Post Pages) ── */
+/* ── Reading Progress Bar (2px Spica Sakura Accent on Post Pages) ── */
 
 #read-progress {
   position: fixed;
@@ -230,6 +277,11 @@ summary:focus-visible {
 
 .inner-main {
   flex: 1;
+  min-width: 0;
+}
+
+.inner-main:focus {
+  outline: none;
 }
 
 /* Borderless Inner Navigation */
@@ -253,6 +305,7 @@ summary:focus-visible {
   font-size: 15px;
   letter-spacing: 0.01em;
   color: var(--ink);
+  flex-shrink: 0;
   transition: background-color 180ms ease, color 180ms ease;
 }
 
@@ -273,6 +326,7 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  min-width: 0;
 }
 
 .inner-link {
@@ -282,6 +336,7 @@ summary:focus-visible {
   font-weight: 500;
   font-size: 14px;
   color: var(--ink-muted);
+  white-space: nowrap;
   transition: color 180ms ease, background-color 180ms ease;
 }
 
@@ -304,6 +359,7 @@ summary:focus-visible {
   margin-left: var(--sp-2);
   border-radius: var(--r-sm);
   color: var(--ink-muted);
+  flex-shrink: 0;
   transition: color 180ms ease, background-color 180ms ease, transform 360ms var(--spring);
 }
 
@@ -351,7 +407,7 @@ summary:focus-visible {
   color: var(--ink-muted);
 }
 
-/* ── Image Zoom Lightbox ── */
+/* ── Image Zoom Lightbox (Accessible Dialog + Gallery Prev/Next) ── */
 
 .img-zoomable {
   cursor: zoom-in;
@@ -374,7 +430,7 @@ summary:focus-visible {
 .img-lightbox-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(10, 7, 19, 0.84);
+  background: oklch(0.145 0.028 296 / 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -391,37 +447,61 @@ summary:focus-visible {
   animation: lightbox-in 260ms var(--spring) both;
 }
 
-.img-lightbox-img {
-  max-width: 100%;
-  max-height: calc(90vh - 56px);
-  border-radius: var(--r-md);
-  object-fit: contain;
+.img-lightbox-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: 32px;
 }
 
-.img-lightbox-caption {
-  font-size: 13px;
-  color: rgba(246, 243, 248, 0.72);
-  text-align: center;
+.img-lightbox-counter {
+  font-size: 12.5px;
+  color: var(--portal-ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
-.img-lightbox-close {
-  position: absolute;
-  top: -40px;
-  right: 0;
-  width: 32px;
-  height: 32px;
+.img-lightbox-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+.img-lightbox-btn {
+  width: 34px;
+  height: 34px;
   border-radius: var(--r-sm);
-  color: rgba(246, 243, 248, 0.78);
-  font-size: 20px;
+  color: var(--portal-ink-soft);
+  font-size: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: color 160ms ease, background-color 160ms ease;
 }
 
-.img-lightbox-close:hover {
-  color: #FFFFFF;
-  background: rgba(246, 243, 248, 0.12);
+.img-lightbox-btn[hidden] {
+  display: none;
+}
+
+.img-lightbox-btn:hover,
+.img-lightbox-btn:focus-visible {
+  color: var(--portal-ink);
+  background: var(--portal-hover);
+}
+
+.img-lightbox-img {
+  max-width: 100%;
+  max-height: calc(90vh - 88px);
+  border-radius: var(--r-md);
+  object-fit: contain;
+}
+
+.img-lightbox-caption {
+  font-size: 13px;
+  color: var(--portal-ink-soft);
+  text-align: center;
 }
 
 @keyframes lightbox-in {
@@ -433,24 +513,33 @@ summary:focus-visible {
 
 @media (max-width: 767px) {
   .inner-shell {
-    padding: var(--sp-8) var(--sp-5) var(--sp-16);
+    padding: var(--sp-8) var(--sp-4) var(--sp-16);
   }
 
   .inner-nav {
+    gap: var(--sp-2);
     margin-bottom: var(--sp-12);
   }
 
+  .inner-brand {
+    margin-left: 0;
+    padding: var(--sp-2) var(--sp-1) var(--sp-2) 0;
+    font-size: 14px;
+  }
+
   .inner-links {
-    gap: var(--sp-1);
+    gap: 2px;
   }
 
   .inner-link {
-    padding: var(--sp-2);
+    padding: var(--sp-2) 7px;
     font-size: 13px;
   }
 
   .inner-theme-btn {
-    margin-left: var(--sp-1);
+    margin-left: 2px;
+    width: 34px;
+    height: 34px;
   }
 
   .site-footer {
@@ -465,5 +554,64 @@ summary:focus-visible {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-new(root),
+  ::view-transition-old(root) {
+    animation: none !important;
+  }
+}
+
+/* ── Clean Print Stylesheet ── */
+
+@media print {
+  :root,
+  [data-color-mode="dark"] {
+    --surface: #FFFFFF;
+    --surface-subtle: #F5F5F5;
+    --surface-hairline: rgba(0, 0, 0, 0.14);
+    --ink: #111111;
+    --ink-soft: #222222;
+    --ink-muted: #555555;
+    --accent: #9E2460;
+    --code-bg: #F6F6F6;
+    --code-fg: #181818;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-size: 11pt;
+  }
+
+  .skip-link,
+  #read-progress,
+  .inner-nav,
+  .site-footer,
+  .post-footer-nav,
+  .post-toc-aside,
+  .toc-floating,
+  .code-copy-btn,
+  .img-lightbox {
+    display: none !important;
+  }
+
+  .inner-shell {
+    max-width: 100%;
+    padding: 0;
+    min-height: auto;
+  }
+
+  .post-body .code-block-wrap,
+  .post-body pre,
+  .post-body blockquote,
+  .post-body img,
+  .post-body figure {
+    break-inside: avoid;
+  }
+
+  .post-body .spoiler {
+    filter: none !important;
   }
 }

@@ -9,7 +9,7 @@
   <span><%= (theme.footer && theme.footer.copyright) || ('© ' + new Date().getFullYear() + ' ' + config.author) %></span>
   <div class="footer-links">
     <% if (showSiteViews) { %>
-    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    <span class="footer-counter" id="busuanzi_container_site_pv" hidden><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     <% } %>
     <% if (repoUrl) { %>
     <a href="<%= repoUrl %>" target="_blank" rel="noopener noreferrer"><%= repoCfg.label || 'GitHub' %></a>

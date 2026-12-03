@@ -86,27 +86,27 @@
 </svg>
 
 <!-- Borderless Pure-Portal Interface (Zero Top Navbar) -->
-<div class="portal-ui">
-  <button type="button" class="brand-mark" id="brand-reset" data-ui-interactive aria-label="<%= brandName %>">
+<main class="portal-ui" aria-label="<%= brandName %> Spica 门户">
+  <button type="button" class="brand-mark" id="brand-reset" data-ui-interactive aria-label="<%= brandName %>（重置视角）">
     <%- partial('_partial/icon', { name: 'star', className: 'brand-star' }) %>
     <span><%= brandName %></span>
   </button>
 
   <div class="horizon-dock-wrap" id="dock-wrap" data-ui-interactive>
-    <div class="portal-menu" id="portal-menu" role="menu" aria-label="快捷导航">
-      <div class="menu-col-parent" id="menu-parents" role="group"></div>
-      <div class="menu-col-sub" id="menu-subs" role="group"></div>
+    <div class="portal-menu" id="portal-menu" role="menu" aria-label="快捷导航" aria-hidden="true">
+      <div class="menu-col-parent" id="menu-parents" role="group" aria-label="分组"></div>
+      <div class="menu-col-sub" id="menu-subs" role="group" aria-label="条目"></div>
     </div>
 
     <nav class="horizon-dock" id="horizon-dock" aria-label="主导航">
       <div class="dock-pill" id="dock-pill" aria-hidden="true"></div>
 
-      <a href="<%- url_for('/archives/') %>" class="dock-item" data-nav="writing" aria-haspopup="true" aria-expanded="false">
+      <a href="<%- url_for('/archives/') %>" class="dock-item" data-nav="writing" aria-haspopup="true" aria-expanded="false" aria-controls="portal-menu">
         <%- partial('_partial/icon', { name: 'writing' }) %>
         <span>Writing</span>
       </a>
 
-      <a href="<%- url_for('/projects/') %>" class="dock-item" data-nav="projects" aria-haspopup="true" aria-expanded="false">
+      <a href="<%- url_for('/projects/') %>" class="dock-item" data-nav="projects" aria-haspopup="true" aria-expanded="false" aria-controls="portal-menu">
         <%- partial('_partial/icon', { name: 'projects' }) %>
         <span>Projects</span>
       </a>
@@ -127,14 +127,14 @@
       <span class="ic" id="icon-pause" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11"/><path d="M15 6.5v11"/></svg></span>
     </button>
 
-    <button type="button" class="icon-btn" id="btn-theme" title="内页明暗切换" aria-label="切换内页明暗模式" aria-pressed="false">
-      <span class="ic" id="icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2M12 18.5v2M5.99 5.99l1.41 1.41M16.6 16.6l1.41 1.41M3.5 12h2M18.5 12h2M5.99 18.01l1.41-1.41M16.6 7.4l1.41-1.41"/></svg></span>
+    <button type="button" class="icon-btn" id="btn-theme" title="内页主题模式" aria-label="切换内页主题模式">
+      <span class="ic" id="icon-theme" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg></span>
     </button>
 
     <button type="button" class="icon-btn" id="btn-triangle" title="安全三角区可视化" aria-label="安全三角区可视化" aria-pressed="false" hidden>
       <%- partial('_partial/icon', { name: 'triangle' }) %>
     </button>
   </div>
-</div>
+</main>
 
 <script type="application/json" id="spica-portal-data"><%- portalJson %></script>

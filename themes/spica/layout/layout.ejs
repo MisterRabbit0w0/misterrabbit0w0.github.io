@@ -15,10 +15,11 @@
   <%- body %>
   <script src="<%- url_for('/js/spica-cosmos.js') %>"></script>
 <% } else { %>
+  <a href="#main-content" class="skip-link">跳至正文</a>
   <% if (is_post() || page.layout === 'project') { %><div id="read-progress" aria-hidden="true"></div><% } %>
   <div class="inner-shell">
     <%- partial('_partial/nav') %>
-    <main class="inner-main">
+    <main id="main-content" class="inner-main" tabindex="-1">
       <%- body %>
     </main>
     <%- partial('_partial/footer') %>

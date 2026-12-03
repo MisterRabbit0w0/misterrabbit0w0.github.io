@@ -14,7 +14,8 @@ tools/
 .agents/
 skills-lock.json
 /ref/
-/test/
+/test/*
+!/test/theme.test.mjs
 /output/*
 .design-sync/
 ds-bundle/

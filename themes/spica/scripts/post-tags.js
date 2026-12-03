@@ -18,9 +18,9 @@ function renderInline(content) {
   return renderBlock(content).replace(/^<p>([\s\S]*?)<\/p>\s*$/, '$1');
 }
 
-/* 剧透：纯 CSS 显形（:hover / :focus-visible），移动端点按即聚焦 */
+/* 剧透：支持触屏点按、键盘 Enter/Space 切换及桌面端悬停预览 */
 hexo.extend.tag.register('spoiler', function (args, content) {
-  return '<span class="spoiler" tabindex="0" title="剧透">' + renderInline(content) + '</span>';
+  return '<span class="spoiler" role="button" tabindex="0" aria-expanded="false" aria-label="剧透内容，点击显示或隐藏" title="点击显示剧透">' + renderInline(content) + '</span>';
 }, { ends: true });
 
 /* 台词：角色名只能是纯文本，台词正文走 markdown */
