@@ -2,15 +2,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
+  
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>如何优雅地使用 Agent — Cedric</title>
-<meta name="description" content="本文相关信息来源截止至 2026 年 6 月，后续可能会有变化，请以最新信息为准。  这篇文章属于半扫盲性质的 agent 使用说明，小白也可放心食用~  在聊如何使用之前，我们先来了解一些基础概念。 Agent 是什么？先来认识几个名词  agent n. 代理人；代理商；经纪人model n. 模型；模特儿；模范harness v. 利用；驾驭；控制  所以可以简单地认为，agent 就是被系">
+<link rel="canonical" href="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/">
+<meta name="description" content="本文相关信息来源截止至 2026 年 6 月，后续可能会有变化，请以最新信息为准。 这篇文章属于半扫盲性质的 agent 使用说明，小白也可放心食用~ 在聊如何使用之前，我们先来了解一些基础概念。 Agent 是什么？ 先来认识几个名词 agent n. 代理人；代理商；经纪人 model n. 模…">
 <meta property="og:type" content="article">
 <meta property="og:title" content="如何优雅地使用 Agent">
 <meta property="og:url" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/index.html">
 <meta property="og:site_name" content="Cedric · 织星">
-<meta property="og:description" content="本文相关信息来源截止至 2026 年 6 月，后续可能会有变化，请以最新信息为准。  这篇文章属于半扫盲性质的 agent 使用说明，小白也可放心食用~  在聊如何使用之前，我们先来了解一些基础概念。 Agent 是什么？先来认识几个名词  agent n. 代理人；代理商；经纪人model n. 模型；模特儿；模范harness v. 利用；驾驭；控制  所以可以简单地认为，agent 就是被系">
+<meta property="og:description" content="本文相关信息来源截止至 2026 年 6 月，后续可能会有变化，请以最新信息为准。 这篇文章属于半扫盲性质的 agent 使用说明，小白也可放心食用~ 在聊如何使用之前，我们先来了解一些基础概念。 Agent 是什么？ 先来认识几个名词 agent n. 代理人；代理商；经纪人 model n. 模…">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/claude-official.png">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/deepseek-official.png">
@@ -21,19 +23,22 @@
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/use-a-skill.png">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/install-ppt-master.png">
 <meta property="article:published_time" content="2026-06-02T02:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-02T12:09:43.164Z">
+<meta property="article:modified_time" content="2026-12-03T13:49:41.985Z">
 <meta property="article:author" content="Cedric">
 <meta property="article:tag" content="Agent">
 <meta property="article:tag" content="Prompt Engineering">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/claude-official.png">
 <meta name="keywords" content="算法,前端,工具,开源">
-<meta name="theme-color" id="spica-theme-color" content="#FAF8F5">
+<meta name="theme-color" id="spica-theme-color" content="#FBF8F4">
 <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" id="spica-favicon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180">
-<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#D84F8C">
+<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#B92B73">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"如何优雅地使用 Agent","description":"本文相关信息来源截止至 2026 年 6 月，后续可能会有变化，请以最新信息为准。 这篇文章属于半扫盲性质的 agent 使用说明，小白也可放心食用~ 在聊如何使用之前，我们先来了解一些基础概念。 Agent 是什么？ 先来认识几个名词 agent n. 代理人；代理商；经纪人 model n. 模…","url":"https://misterrabbit0w0.github.io/2026/06/02/2026-06-02-elegant-agent-guideline/","datePublished":"2026-06-02T02:00:00.000Z","dateModified":"2026-12-03T13:49:41.985Z","author":{"@type":"Person","name":"Cedric"},"inLanguage":"zh-CN"}</script>
+
 
 
 <script>
@@ -43,24 +48,36 @@
     var saved = localStorage.getItem('spica_theme_mode');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch (e) {}
-  var resolved = (pref === 'light' || pref === 'dark')
-    ? pref
-    : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var resolved = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-color-mode', resolved);
   document.documentElement.setAttribute('data-theme-pref', pref);
   var tc = document.getElementById('spica-theme-color');
   if (tc && true) {
-    tc.setAttribute('content', resolved === 'dark' ? '#14111B' : '#FAF8F5');
+    tc.setAttribute('content', resolved === 'dark' ? '#13111B' : '#FBF8F4');
   }
 })();
 </script>
 
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css"></noscript>
+
 
 <link rel="stylesheet" href="/css/shared.css">
 <link rel="stylesheet" href="/css/page.css">
@@ -68,6 +85,7 @@
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body class="is-inner">
 
+  <a href="#main-content" class="skip-link">跳至正文</a>
   <div id="read-progress" aria-hidden="true"></div>
   <div class="inner-shell">
     
@@ -83,13 +101,13 @@
     <a href="/archives/" class="inner-link is-current">Writing</a>
     <a href="/projects/" class="inner-link">Projects</a>
     <a href="/about/" class="inner-link">About</a>
-    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
-      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换主题模式" aria-label="切换主题模式">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg></span>
     </button>
   </div>
 </nav>
 
-    <main class="inner-main">
+    <main id="main-content" class="inner-main" tabindex="-1">
       
 
 <article class="post-shell">
@@ -109,14 +127,14 @@
       <span class="post-meta-sep" aria-hidden="true">·</span>
       <span>11 min</span>
       
-        <span id="busuanzi_container_page_pv">
+        <span id="busuanzi_container_page_pv" hidden>
           <span class="post-meta-sep" aria-hidden="true">·</span>
           <span id="busuanzi_value_page_pv" aria-live="polite">—</span> 次阅读
         </span>
       
       
         <span class="post-meta-sep" aria-hidden="true">·</span>
-        <span>更新于 2026-12-02</span>
+        <span>更新于 2026-12-03</span>
       
     </div>
 
@@ -159,35 +177,35 @@
 </ul>
 <h3 id="如何安装-agent"><a href="#如何安装-agent" class="headerlink" title="如何安装 agent"></a>如何安装 agent</h3><p>这里以 <code>claude code</code> 为例。</p>
 <h4 id="自动安装方法（推荐）"><a href="#自动安装方法（推荐）" class="headerlink" title="自动安装方法（推荐）"></a>自动安装方法（推荐）</h4><p>打开任意一个你能连接国外网络的浏览器，搜索 <code>claude code</code>，进入官网，目前官网链接是 <a target="_blank" rel="noopener" href="https://claude.com/product/claude-code">这个</a>。官网的样子应该长成这样：</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/claude-official.png" alt="Claude Code 官网首页"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/claude-official.png" alt="Claude Code 官网首页" width="2413" height="1342" loading="lazy" decoding="async"></p>
 <p>看到页面中间的命令了吗？把它复制下来，用你电脑上的终端（terminal），粘贴这行命令，回车，就能安装了！如果你是 Windows 用户，建议使用 PowerShell 终端，Mac 用户可以使用自带的 Terminal 终端。</p>
 <p>Windows（PowerShell）：</p>
-<pre><code class="highlight powershell"><span class="built_in">irm</span> https://claude.ai/install.ps1 | <span class="built_in">iex</span></code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">powershell</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight powershell"><span class="built_in">irm</span> https://claude.ai/install.ps1 | <span class="built_in">iex</span></code></pre></div>
 
 <p>macOS &#x2F; Linux：</p>
-<pre><code class="highlight bash">curl -fsSL https://claude.ai/install.sh | bash</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">curl -fsSL https://claude.ai/install.sh | bash</code></pre></div>
 
 <p><strong>注意！</strong> 永远不要运行你不知道来源的命令，部分命令可能参杂有害代码，对电脑和财产造成危害，所以一定要确认命令的来源和内容。</p>
 <p>这行命令是直接从官网复制的，可能会随着时间变化而变化，如果你发现官网上的命令和这里不一样，请以官网上的为准。</p>
 <p>等待时间可能有点久，可以给终端设置代理加速，设置代理命令为</p>
 <p>PowerShell：</p>
-<pre><code class="highlight powershell"><span class="variable">$env:HTTP_PROXY</span>=<span class="string">&quot;your_proxy_url&quot;</span>; <span class="variable">$env:HTTPS_PROXY</span>=<span class="string">&quot;your_proxy_url&quot;</span></code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">powershell</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight powershell"><span class="variable">$env:HTTP_PROXY</span>=<span class="string">&quot;your_proxy_url&quot;</span>; <span class="variable">$env:HTTPS_PROXY</span>=<span class="string">&quot;your_proxy_url&quot;</span></code></pre></div>
 
 <p>cmd：</p>
-<pre><code class="highlight bat"><span class="built_in">set</span> http_proxy=your_proxy_url
-<span class="built_in">set</span> https_proxy=your_proxy_url</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bat</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bat"><span class="built_in">set</span> http_proxy=your_proxy_url
+<span class="built_in">set</span> https_proxy=your_proxy_url</code></pre></div>
 
 <p>上述命令只在当前终端会话中生效，如果关闭终端后再打开，就需要重新设置一次。</p>
 <h4 id="手动安装方法"><a href="#手动安装方法" class="headerlink" title="手动安装方法"></a>手动安装方法</h4><p>如果自动安装方法遇到了问题，可以使用以下手动安装方法。</p>
 <p>首先，安装 Node.js，官网链接是 <a target="_blank" rel="noopener" href="https://nodejs.org/">这个</a>，下载并安装最新的 LTS 版本。</p>
 <p>安装完成后，打开终端，先验证 Node.js 是否安装成功，输入以下命令：</p>
-<pre><code class="highlight bash">node -v</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">node -v</code></pre></div>
 
 <p>如果显示了版本号，说明 Node.js 安装成功了。接下来，安装 <code>claude code</code>，输入以下命令：</p>
-<pre><code class="highlight bash">npm install -g @anthropic-ai/claude-code@latest</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">npm install -g @anthropic-ai/claude-code@latest</code></pre></div>
 
 <p>这一步需要的时间可能也比较久（问就是 nodejs 太臃肿），安装完成后，输入以下命令验证是否安装成功：</p>
-<pre><code class="highlight bash">claude --version</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">claude --version</code></pre></div>
 
 <p>如果显示了版本号，说明 <code>claude code</code> 安装成功了。</p>
 <hr>
@@ -198,39 +216,39 @@
 <p><strong>本教程不会对任何所谓 <em>中转站</em> 做出推荐和评价，也不会为任何因使用中转站而导致的问题负责，请自行判断和选择。</strong></p>
 <h4 id="安装-cc-switch-（推荐）"><a href="#安装-cc-switch-（推荐）" class="headerlink" title="安装 cc-switch （推荐）"></a>安装 cc-switch （推荐）</h4><p>cc-switch 相当于一个懒人包，可以方便接入各种模型。可自行前往 <a target="_blank" rel="noopener" href="https://github.com/farion1231/cc-switch/releases/latest">Github Release</a> 页面下载对应版本并安装。</p>
 <p>首先，打开 deepseek 的官网，注册并登录你的账号。进入 <a target="_blank" rel="noopener" href="https://platform.deepseek.com/">API 开放平台</a>。</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/deepseek-official.png" alt="DeepSeek API 开放平台"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/deepseek-official.png" alt="DeepSeek API 开放平台" width="2440" height="1339" loading="lazy" decoding="async"></p>
 <p>所有 agent 工具的使用都需要用到 API key，这个和网页端使用不一样，不是免费的！（可能有免费渠道，但请自己甄别）你必须先给模型厂商充值，才能使用 API key 调用他们的模型。一般 deepseek 充值 10 块左右就能用很久（按照用途不同，使用时间也不同）。</p>
 <p>然后在 <a target="_blank" rel="noopener" href="https://platform.deepseek.com/api_keys">API keys</a> 页面，选择创建 API key，输入名字（比如 claude-code），点击创建，就能看到你的 API key 了。</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/api-key.png" alt="创建 DeepSeek API key"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/api-key.png" alt="创建 DeepSeek API key" width="555" height="366" loading="lazy" decoding="async"></p>
 <p><strong>注意！</strong> deepseek 的 API key 只在创建时可见，一定要妥善保管。它是非常敏感的信息——拿到它的人就能用你的余额调用模型，和银行卡密码一个性质，千万不要泄露给任何人，包括我！不管是弄丢了还是不小心泄露了，都请立即删除这个 key 并重新创建。</p>
 <p>如果你下载了 cc-switch，打开软件后点击右上角加号，在预设供应商中选择 <code>DeepSeek</code>，一般除了 API key 以外的部分不需要修改，只要把你的 API key 填入对应位置即可，如果其他地方的设置有问题，可以按照我图片中的内容填。</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/cc-switch-official.png" alt="cc-switch"></p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/cc-switch-2-official.png" alt="cc-switch"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/cc-switch-official.png" alt="cc-switch" width="2560" height="1528" loading="lazy" decoding="async"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/cc-switch-2-official.png" alt="cc-switch" width="2560" height="1528" loading="lazy" decoding="async"></p>
 <p>如果没有下载此工具，有以下两种方式接入模型：</p>
 <h4 id="临时配置"><a href="#临时配置" class="headerlink" title="临时配置"></a>临时配置</h4><p>在终端中输入以下命令</p>
 <p>Linux &#x2F; macOS：</p>
-<pre><code class="highlight bash"><span class="built_in">export</span> ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash"><span class="built_in">export</span> ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
 <span class="built_in">export</span> ANTHROPIC_AUTH_TOKEN=&lt;你的 DeepSeek API Key&gt;
 <span class="built_in">export</span> ANTHROPIC_MODEL=deepseek-v4-pro[1m]
 <span class="built_in">export</span> ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
 <span class="built_in">export</span> ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
 <span class="built_in">export</span> ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash
 <span class="built_in">export</span> CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
-<span class="built_in">export</span> CLAUDE_CODE_EFFORT_LEVEL=max</code></pre>
+<span class="built_in">export</span> CLAUDE_CODE_EFFORT_LEVEL=max</code></pre></div>
 
 <p>Windows（PowerShell）：</p>
-<pre><code class="highlight powershell"><span class="variable">$env:ANTHROPIC_BASE_URL</span>=<span class="string">&quot;https://api.deepseek.com/anthropic&quot;</span>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">powershell</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight powershell"><span class="variable">$env:ANTHROPIC_BASE_URL</span>=<span class="string">&quot;https://api.deepseek.com/anthropic&quot;</span>
 <span class="variable">$env:ANTHROPIC_AUTH_TOKEN</span>=<span class="string">&quot;&lt;你的 DeepSeek API Key&gt;&quot;</span>
 <span class="variable">$env:ANTHROPIC_MODEL</span>=<span class="string">&quot;deepseek-v4-pro[1m]&quot;</span>
 <span class="variable">$env:ANTHROPIC_DEFAULT_OPUS_MODEL</span>=<span class="string">&quot;deepseek-v4-pro[1m]&quot;</span>
 <span class="variable">$env:ANTHROPIC_DEFAULT_SONNET_MODEL</span>=<span class="string">&quot;deepseek-v4-pro[1m]&quot;</span>
 <span class="variable">$env:ANTHROPIC_DEFAULT_HAIKU_MODEL</span>=<span class="string">&quot;deepseek-v4-flash&quot;</span>
 <span class="variable">$env:CLAUDE_CODE_SUBAGENT_MODEL</span>=<span class="string">&quot;deepseek-v4-flash&quot;</span>
-<span class="variable">$env:CLAUDE_CODE_EFFORT_LEVEL</span>=<span class="string">&quot;max&quot;</span></code></pre>
+<span class="variable">$env:CLAUDE_CODE_EFFORT_LEVEL</span>=<span class="string">&quot;max&quot;</span></code></pre></div>
 
 <p><strong>注意！</strong> 这种方式只在当前终端会话中生效，如果关闭终端后再打开，就需要重新设置一次。</p>
 <h4 id="永久配置"><a href="#永久配置" class="headerlink" title="永久配置"></a>永久配置</h4><p>更推荐直接写入 Claude Code 的配置文件 <code>~/.claude/settings.json</code>（Windows 为<br>  <code>%USERPROFILE%\.claude\settings.json</code>）。在文件中添加以下内容：</p>
-<pre><code class="highlight json"><span class="punctuation">&#123;</span>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">json</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight json"><span class="punctuation">&#123;</span>
   <span class="attr">&quot;env&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span>
     <span class="attr">&quot;ANTHROPIC_BASE_URL&quot;</span><span class="punctuation">:</span> <span class="string">&quot;https://api.deepseek.com/anthropic&quot;</span><span class="punctuation">,</span>
     <span class="attr">&quot;ANTHROPIC_AUTH_TOKEN&quot;</span><span class="punctuation">:</span> <span class="string">&quot;&lt;你的 DeepSeek API Key&gt;&quot;</span><span class="punctuation">,</span>
@@ -241,7 +259,7 @@
     <span class="attr">&quot;CLAUDE_CODE_SUBAGENT_MODEL&quot;</span><span class="punctuation">:</span> <span class="string">&quot;deepseek-v4-flash&quot;</span><span class="punctuation">,</span>
     <span class="attr">&quot;CLAUDE_CODE_EFFORT_LEVEL&quot;</span><span class="punctuation">:</span> <span class="string">&quot;max&quot;</span>
   <span class="punctuation">&#125;</span>
-<span class="punctuation">&#125;</span></code></pre>
+<span class="punctuation">&#125;</span></code></pre></div>
 
 <h3 id="如何拓展-agent-的能力"><a href="#如何拓展-agent-的能力" class="headerlink" title="如何拓展 agent 的能力"></a>如何拓展 agent 的能力</h3><p>Agent 的能力拓展主要是通过安装 skills 来实现的，skills 就好比是 agent 的插件，可以让 agent 拥有更多的功能，例如写文档、调用浏览器等。</p>
 <p>skills 分用户级和项目级（和前面说的配置分级一致），具体把一个 skill 安装在哪一级取决于其功能范围。</p>
@@ -254,14 +272,14 @@
 <p>如果没有提供安装说明，一般来说，下载后把 skills 文件夹放到 <code>~/.claude/skills</code> 目录下就可以了。</p>
 <p>第一次安装 skills 可能没有这个文件夹，自行创建即可。</p>
 <p>一个 skills 的文件结构一般是这样的：</p>
-<pre><code class="highlight text">技能名字/
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight text">技能名字/
 ├── SKILL.md // 技能入口，一般 agent 会尝试发现此文件来预加载 skills
 ├── requirements.txt // 有的技能可能涉及运行 python 脚本，这个文件会列出所需的 python 包
 ├── references/ // 参考资料，可能包含一些文档、图片等
-└── scripts/ // 可能包含一些脚本文件，例如 python 脚本等</code></pre>
+└── scripts/ // 可能包含一些脚本文件，例如 python 脚本等</code></pre></div>
 
 <p>安装完成后，可以在 agent 中调用 <code>/skills</code> 命令查看 skills 的安装状态。一般通过 <code>/技能名字</code> 就可以调用技能。</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/skill-list.png" alt="skill-list"><br><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/use-a-skill.png" alt="use-a-skill"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/skill-list.png" alt="skill-list" width="1723" height="819" loading="lazy" decoding="async"><br><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/use-a-skill.png" alt="use-a-skill" width="1728" height="615" loading="lazy" decoding="async"></p>
 <p><strong>注意！</strong> 在安装第三方 skills 时，一定要确认 skills 的来源和内容，尤其是那些包含脚本文件的 skills，因为它们可能会执行一些你不希望执行的操作，所以一定要谨慎选择和安装 skills。</p>
 <h2 id="如何让-agent-帮你干活"><a href="#如何让-agent-帮你干活" class="headerlink" title="如何让 agent 帮你干活"></a>如何让 agent 帮你干活</h2><p>很多人提到 claude code，会误认为只能用来写代码，但是因为其能阅读本地文件的特性，所以也可以用来处理一些日常 workflow。</p>
 <p>下面以大家 <del>喜闻乐见</del> 的汇报PPT为例，讲解如何用 skill: <a target="_blank" rel="noopener" href="https://github.com/hugohe3/ppt-master">ppt-master</a> 生成PPT。</p>
@@ -269,9 +287,9 @@
 <p>首先，新建一个文件夹作为 claude code 工作区，claude code 必须运行在工作区里。</p>
 <p>我一般会使用 <code>claude --dangerously-skip-permissions</code> 指令打开 claude code，这串东西的意思是自动批准所有请求，直接运行。所以如果你对模型能力保持怀疑，或你不确定你的模型来源，请不要使用此功能，并务必核对每条操作指令。</p>
 <p>然后，安装 <a target="_blank" rel="noopener" href="https://github.com/hugohe3/ppt-master">ppt-master</a>，官网有不同系统的安装提示，如果你不确定，直接让 claude code 为你安装即可。</p>
-<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/install-ppt-master.png" alt="install-ppt-master"></p>
+<p><img src="/2026/06/02/2026-06-02-elegant-agent-guideline/install-ppt-master.png" alt="install-ppt-master" width="1725" height="825" loading="lazy" decoding="async"></p>
 <p>然后把参考的模板和资料丢到工作文件夹中，使用类似以下的提示词。</p>
-<pre><code class="highlight text">/ppt-master 生成用于 [你的使用场景] 的演示文稿，参考 @[如果你有模板，此处填模板路径] 的格式，参考资源 @[你要讲的相关文件路径]</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight text">/ppt-master 生成用于 [你的使用场景] 的演示文稿，参考 @[如果你有模板，此处填模板路径] 的格式，参考资源 @[你要讲的相关文件路径]</code></pre></div>
 
 <p>一般模型可能会再问你几个相关设计问题，回答之后就会开始生成 PPT。</p>
 <p>如果一切顺利，AI会告诉你演示文稿的路径，审阅过后可以提出修改意见（例如全局换字体，某一页的排版更换等）</p>
@@ -301,6 +319,23 @@
       <a href="#Agent-是什么？" class="toc-item toc-h2">Agent 是什么？</a><a href="#如何使用-agent？" class="toc-item toc-h2">如何使用 agent？</a><a href="#如何安装-agent" class="toc-item toc-h3">如何安装 agent</a><a href="#自动安装方法（推荐）" class="toc-item toc-h4">自动安装方法（推荐）</a><a href="#手动安装方法" class="toc-item toc-h4">手动安装方法</a><a href="#如何接入模型" class="toc-item toc-h3">如何接入模型</a><a href="#安装-cc-switch-（推荐）" class="toc-item toc-h4">安装 cc-switch （推荐）</a><a href="#临时配置" class="toc-item toc-h4">临时配置</a><a href="#永久配置" class="toc-item toc-h4">永久配置</a><a href="#如何拓展-agent-的能力" class="toc-item toc-h3">如何拓展 agent 的能力</a><a href="#利用-SKillpkg-安装和管理" class="toc-item toc-h4">利用 SKillpkg 安装和管理</a><a href="#手动安装" class="toc-item toc-h4">手动安装</a><a href="#如何让-agent-帮你干活" class="toc-item toc-h2">如何让 agent 帮你干活</a><a href="#总结" class="toc-item toc-h2">总结</a>
     </div>
   </aside>
+
+  <div class="toc-floating" id="toc-floating">
+    <div class="toc-drawer" id="toc-drawer" role="dialog" aria-label="文章目录" hidden>
+      <div class="toc-drawer-head">
+        <span>目录</span>
+        <button type="button" class="toc-drawer-close" id="toc-drawer-close" aria-label="关闭目录">&times;</button>
+      </div>
+      <nav class="toc-drawer-list" aria-label="文章章节">
+        <a href="#Agent-是什么？" class="toc-item toc-h2">Agent 是什么？</a><a href="#如何使用-agent？" class="toc-item toc-h2">如何使用 agent？</a><a href="#如何安装-agent" class="toc-item toc-h3">如何安装 agent</a><a href="#自动安装方法（推荐）" class="toc-item toc-h4">自动安装方法（推荐）</a><a href="#手动安装方法" class="toc-item toc-h4">手动安装方法</a><a href="#如何接入模型" class="toc-item toc-h3">如何接入模型</a><a href="#安装-cc-switch-（推荐）" class="toc-item toc-h4">安装 cc-switch （推荐）</a><a href="#临时配置" class="toc-item toc-h4">临时配置</a><a href="#永久配置" class="toc-item toc-h4">永久配置</a><a href="#如何拓展-agent-的能力" class="toc-item toc-h3">如何拓展 agent 的能力</a><a href="#利用-SKillpkg-安装和管理" class="toc-item toc-h4">利用 SKillpkg 安装和管理</a><a href="#手动安装" class="toc-item toc-h4">手动安装</a><a href="#如何让-agent-帮你干活" class="toc-item toc-h2">如何让 agent 帮你干活</a><a href="#总结" class="toc-item toc-h2">总结</a>
+      </nav>
+    </div>
+    <button type="button" class="toc-fab" id="toc-fab" aria-label="打开文章目录" aria-expanded="false" aria-controls="toc-drawer" title="目录">
+      
+<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h12"/></svg></span>
+
+    </button>
+  </div>
   
 </article>
 
@@ -310,7 +345,7 @@
   <span>© 2026 Cedric · 织星</span>
   <div class="footer-links">
     
-    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    <span class="footer-counter" id="busuanzi_container_site_pv" hidden><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     
     
     <a href="https://github.com/misterrabbit0w0/misterrabbit0w0.github.io" target="_blank" rel="noopener noreferrer">GitHub</a>

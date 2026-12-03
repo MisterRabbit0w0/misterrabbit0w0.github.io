@@ -856,7 +856,7 @@
     return prog;
   }
 
-  function createNoiseTexture(gl) {
+  function generateNoiseBytes() {
     const N = 512;
     const data = new Uint8Array(N * N * 4);
 
@@ -916,7 +916,12 @@
         data[o + 3] = Math.min(255, Math.floor(fbm(u, v, 16, 157, 4) * 255));
       }
     }
+    return { N, data };
+  }
 
+  function createNoiseTexture(gl, precomputed) {
+    const N = precomputed ? precomputed.N : 4;
+    const data = precomputed ? precomputed.data : new Uint8Array(N * N * 4).fill(128);
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -1583,18 +1588,34 @@
       this.dragging = false;
       this.dragMoved = 0;
       this.lastPtr = { x: 0, y: 0 };
+      this.activeTouches = new Map();
+      this.pinchDist = 0;
       this.simTime = 0;
       this.lastFrame = performance.now();
       this.fbos = {};
+      this.contextLost = false;
+      this.cachedNoise = null;
+      this.cachedPts = null;
+      this.assetsRequested = false;
+      this.particleCount = 0;
+      this.dprScale = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 0.85 : 1.0;
+      this.emaFrameMs = 16.6;
+      this.lastGovCheck = performance.now();
 
       if (!this.gl) {
         this.renderFallback();
         return;
       }
 
-      this.initGL();
+      this.bindContextEvents();
+      try {
+        this.initGL();
+        this.resize();
+      } catch (err) {
+        this.renderFallback();
+        return;
+      }
       this.bindEvents();
-      this.resize();
       this.targetDist = this.restDist;
       this.dist = this.reducedMotion ? this.restDist : this.restDist + 2.4;
       requestAnimationFrame((t) => this.loop(t));
@@ -1604,7 +1625,7 @@
       const gl = this.gl;
       this.hdrFmt = selectHdrFboFormat(gl);
 
-      this.noiseTex = createNoiseTexture(gl);
+      this.noiseTex = createNoiseTexture(gl, this.cachedNoise);
       this.liveDust = new LiveStardust3D(gl);
 
       this.fsVao = gl.createVertexArray();
@@ -1653,16 +1674,12 @@
         dive:        gl.getUniformLocation(this.nebProg, 'u_dive')
       };
 
-      const isMobile = window.innerWidth < 768;
-      const pts = buildSpicaCosmos(isMobile);
-      this.particleCount = pts.count;
-
-      // Single cache-coherent 36B/vertex interleaved VBO
+      // Single cache-coherent 36B/vertex interleaved VBO (populated off-thread via inline Web Worker)
       this.ptVao = gl.createVertexArray();
       gl.bindVertexArray(this.ptVao);
-      const ptBuf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf);
-      gl.bufferData(gl.ARRAY_BUFFER, pts.rawBuf, gl.STATIC_DRAW);
+      this.ptBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.ptBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, this.cachedPts ? this.cachedPts.rawBuf : 36, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 36, 0);
       gl.enableVertexAttribArray(1);
@@ -1670,6 +1687,11 @@
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 36, 32);
       gl.bindVertexArray(null);
+      this.particleCount = this.cachedPts ? this.cachedPts.count : 0;
+
+      if (!this.cachedPts || !this.cachedNoise) {
+        this.buildAssetsOffThread(window.innerWidth < 768);
+      }
 
       this.ptLoc = {
         noise:       gl.getUniformLocation(this.ptProg, 'u_noise'),
@@ -1747,20 +1769,92 @@
       };
     }
 
+    bindContextEvents() {
+      this.canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        this.contextLost = true;
+        this.renderFallback();
+      }, false);
+
+      this.canvas.addEventListener('webglcontextrestored', () => {
+        this.contextLost = false;
+        this.canvas.style.background = '';
+        this.fbos = {};
+        try {
+          this.initGL();
+          this.resize();
+          this.lastFrame = performance.now();
+          this.dirty = true;
+        } catch (err) {
+          this.renderFallback();
+        }
+      }, false);
+    }
+
+    buildAssetsOffThread(isMobile) {
+      if (this.assetsRequested) return;
+      this.assetsRequested = true;
+
+      const upload = (noise, pts) => {
+        this.cachedNoise = noise;
+        this.cachedPts = pts;
+        if (!this.gl || this.contextLost) return;
+        const gl = this.gl;
+        gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, noise.N, noise.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, noise.data);
+        gl.bindVertexArray(this.ptVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.ptBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pts.rawBuf, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+        this.particleCount = pts.count;
+        this.dirty = true;
+      };
+
+      if (typeof Worker === 'function' && typeof Blob === 'function') {
+        try {
+          const workerCode = [
+            mix3.toString(),
+            generateNoiseBytes.toString(),
+            buildSpicaCosmos.toString(),
+            'onmessage = (e) => { const noise = generateNoiseBytes(); const pts = buildSpicaCosmos(e.data); postMessage({ noise, pts }, [noise.data.buffer, pts.rawBuf]); };'
+          ].join('\n');
+          const url = URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' }));
+          const w = new Worker(url);
+          w.onmessage = (e) => {
+            URL.revokeObjectURL(url);
+            w.terminate();
+            upload(e.data.noise, e.data.pts);
+          };
+          w.onerror = () => {
+            URL.revokeObjectURL(url);
+            w.terminate();
+            upload(generateNoiseBytes(), buildSpicaCosmos(isMobile));
+          };
+          w.postMessage(isMobile);
+          return;
+        } catch (err) {}
+      }
+
+      upload(generateNoiseBytes(), buildSpicaCosmos(isMobile));
+    }
+
     renderFallback() {
       this.canvas.style.background =
-        'radial-gradient(circle at 46% 50%, rgba(255, 224, 198, 0.32), rgba(245, 118, 174, 0.12) 28%, #0A0713 72%)';
+        'radial-gradient(ellipse 36% 24% at 38% 54%, rgba(255, 224, 198, 0.34), rgba(110, 152, 232, 0.14) 44%, transparent 74%), ' +
+        'radial-gradient(ellipse 22% 16% at 66% 36%, rgba(242, 156, 195, 0.28), rgba(162, 118, 220, 0.10) 48%, transparent 76%), ' +
+        '#0A0713';
     }
 
     resize() {
       const isMobile = window.innerWidth < 768;
-      this.dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2.0);
+      const baseDpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2.0);
+      this.dpr = Math.max(0.75, +(baseDpr * (this.dprScale || 1.0)).toFixed(2));
       const w = Math.max(1, Math.floor(window.innerWidth * this.dpr));
       const h = Math.max(1, Math.floor(window.innerHeight * this.dpr));
       if (this.canvas.width !== w || this.canvas.height !== h || !this.fbos.scene) {
         this.canvas.width = w;
         this.canvas.height = h;
-        if (this.gl) this.rebuildFBOs(w, h);
+        if (this.gl && !this.contextLost) this.rebuildFBOs(w, h);
         this.dirty = true;
       }
       const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
@@ -1892,6 +1986,24 @@
         const ny = (e.clientY / window.innerHeight) * 2 - 1;
         this.dirty = true;
 
+        if (e.pointerType === 'touch' && this.activeTouches.has(e.pointerId)) {
+          this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (this.activeTouches.size === 2) {
+            const pts = Array.from(this.activeTouches.values());
+            const distNow = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (this.pinchDist > 0) {
+              const delta = this.pinchDist - distNow;
+              const minDist = Math.max(13.2, this.restDist - 4.8);
+              const maxDist = this.restDist + 5.6;
+              this.targetDist = Math.max(minDist, Math.min(maxDist, this.targetDist + delta * 0.03));
+              this.lastZoomTime = performance.now();
+            }
+            this.pinchDist = distNow;
+            this.dragging = false;
+            return;
+          }
+        }
+
         if (this.dragging) {
           const dx = e.clientX - this.lastPtr.x;
           const dy = e.clientY - this.lastPtr.y;
@@ -1915,7 +2027,7 @@
         this.targetParallaxYaw   = -nx * 0.105;
         this.targetParallaxPitch = -ny * 0.062;
 
-        if (!this.lastCam || this.reducedMotion || this.paused || document.body.classList.contains('in-view')) return;
+        if (!this.lastCam || this.reducedMotion || this.paused) return;
         if (e.target.closest('[data-ui-interactive]')) {
           this.targetCursorStrength = 0;
           return;
@@ -1946,8 +2058,18 @@
       }, { passive: true });
 
       window.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        if (e.target.closest('[data-ui-interactive]') || document.body.classList.contains('in-view')) return;
+        if (e.button !== 0 && e.pointerType !== 'touch') return;
+        if (e.target.closest('[data-ui-interactive]')) return;
+        if (e.pointerType === 'touch') {
+          this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (this.activeTouches.size === 2) {
+            const pts = Array.from(this.activeTouches.values());
+            this.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            this.dragging = false;
+            document.body.classList.remove('is-dragging');
+            return;
+          }
+        }
         this.dragging = true;
         this.dirty = true;
         this.dragMoved = 0;
@@ -1960,6 +2082,10 @@
       });
 
       const endDrag = (e) => {
+        if (e && e.pointerType === 'touch') {
+          this.activeTouches.delete(e.pointerId);
+          if (this.activeTouches.size < 2) this.pinchDist = 0;
+        }
         if (!this.dragging) return;
         this.dragging = false;
         this.dirty = true;
@@ -1980,7 +2106,6 @@
       window.addEventListener('pointercancel', endDrag);
 
       window.addEventListener('wheel', (e) => {
-        if (document.body.classList.contains('in-view')) return;
         if (e.target.closest('[data-ui-interactive]')) return;
         this.lastZoomTime = performance.now();
         this.dirty = true;
@@ -1990,7 +2115,7 @@
       }, { passive: true });
 
       window.addEventListener('dblclick', (e) => {
-        if (e.target.closest('[data-ui-interactive]') || document.body.classList.contains('in-view')) return;
+        if (e.target.closest('[data-ui-interactive]')) return;
         this.resetOrbit();
       });
     }
@@ -2074,15 +2199,29 @@
 
     loop(now) {
       requestAnimationFrame((t) => this.loop(t));
-      if (!this.visible) return;
+      if (!this.visible || this.contextLost) return;
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
+      const rawMs = now - this.lastFrame;
+      const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
       this.lastFrame = now;
 
       const animating = !this.paused && !this.reducedMotion;
       if (animating) {
         this.simTime += dt;
         this.targetCursorStrength *= Math.exp(-dt * 0.72);
+        if (rawMs > 0 && rawMs < 200 && this.particleCount > 0) {
+          this.emaFrameMs = this.emaFrameMs * 0.92 + rawMs * 0.08;
+          if (now - this.lastGovCheck > 1000) {
+            this.lastGovCheck = now;
+            if (this.emaFrameMs > 26 && this.dprScale > 0.6) {
+              this.dprScale = Math.max(0.6, +(this.dprScale - 0.15).toFixed(2));
+              this.resize();
+            } else if (this.emaFrameMs < 18 && this.dprScale < 1.0) {
+              this.dprScale = Math.min(1.0, +(this.dprScale + 0.1).toFixed(2));
+              this.resize();
+            }
+          }
+        }
       }
 
       if (!this.dragging) {
@@ -2219,45 +2358,47 @@
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
-      if (this.dive < 0.92) {
+      if (this.dive < 0.92 && (this.particleCount > 0 || (this.liveDust && this.liveDust.hasActive()))) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
-        gl.useProgram(this.ptProg);
-        gl.bindVertexArray(this.ptVao);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
-        gl.uniform1i(this.ptLoc.noise, 0);
-        gl.uniform2f(this.ptLoc.res, scene.w, scene.h);
-        gl.uniform1f(this.ptLoc.dpr, this.dpr);
-        gl.uniform1f(this.ptLoc.time, this.simTime);
-        gl.uniform3f(this.ptLoc.ro, cam.ro[0], cam.ro[1], cam.ro[2]);
-        gl.uniform3f(this.ptLoc.right, cam.right[0], cam.right[1], cam.right[2]);
-        gl.uniform3f(this.ptLoc.up, cam.up[0], cam.up[1], cam.up[2]);
-        gl.uniform3f(this.ptLoc.forward, cam.forward[0], cam.forward[1], cam.forward[2]);
-        gl.uniform1f(this.ptLoc.fov, cam.fov);
-        gl.uniform1f(this.ptLoc.camDist, cam.dist);
-        gl.uniform1f(this.ptLoc.yOffset, this.yOffset);
-        gl.uniform3f(this.ptLoc.posA, this.posA[0], this.posA[1], this.posA[2]);
-        gl.uniform3f(this.ptLoc.posB, this.posB[0], this.posB[1], this.posB[2]);
-        gl.uniformMatrix3fv(this.ptLoc.matA, false, this.matA);
-        gl.uniformMatrix3fv(this.ptLoc.invMatA, false, this.invMatA);
-        gl.uniformMatrix3fv(this.ptLoc.matB, false, this.matB);
-        gl.uniformMatrix3fv(this.ptLoc.invMatB, false, this.invMatB);
-        gl.uniform3f(this.ptLoc.bp0, this.bp0[0], this.bp0[1], this.bp0[2]);
-        gl.uniform3f(this.ptLoc.bp1, this.bp1[0], this.bp1[1], this.bp1[2]);
-        gl.uniform3f(this.ptLoc.bp2, this.bp2[0], this.bp2[1], this.bp2[2]);
-        gl.uniform3f(this.ptLoc.bp3, this.bp3[0], this.bp3[1], this.bp3[2]);
-        gl.uniform1f(this.ptLoc.rotA, rotA);
-        gl.uniform1f(this.ptLoc.rotB, rotB);
-        gl.uniform3f(this.ptLoc.cursorPos, this.cursorWorld[0], this.cursorWorld[1], this.cursorWorld[2]);
-        gl.uniform1f(this.ptLoc.cursorStr, this.cursorStrength);
-        gl.uniform1f(this.ptLoc.breathA, breathA);
-        gl.uniform1f(this.ptLoc.breathB, breathB);
-        gl.uniform1f(this.ptLoc.bridgePulse, bridgePulse);
-        gl.uniform1f(this.ptLoc.accent, this.accent + this.surge * 0.45);
-        gl.uniform1f(this.ptLoc.ignition, this.ignition);
-        gl.uniform1f(this.ptLoc.dive, this.dive);
-        gl.drawArrays(gl.POINTS, 0, this.particleCount);
+        if (this.particleCount > 0) {
+          gl.useProgram(this.ptProg);
+          gl.bindVertexArray(this.ptVao);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.noiseTex);
+          gl.uniform1i(this.ptLoc.noise, 0);
+          gl.uniform2f(this.ptLoc.res, scene.w, scene.h);
+          gl.uniform1f(this.ptLoc.dpr, this.dpr);
+          gl.uniform1f(this.ptLoc.time, this.simTime);
+          gl.uniform3f(this.ptLoc.ro, cam.ro[0], cam.ro[1], cam.ro[2]);
+          gl.uniform3f(this.ptLoc.right, cam.right[0], cam.right[1], cam.right[2]);
+          gl.uniform3f(this.ptLoc.up, cam.up[0], cam.up[1], cam.up[2]);
+          gl.uniform3f(this.ptLoc.forward, cam.forward[0], cam.forward[1], cam.forward[2]);
+          gl.uniform1f(this.ptLoc.fov, cam.fov);
+          gl.uniform1f(this.ptLoc.camDist, cam.dist);
+          gl.uniform1f(this.ptLoc.yOffset, this.yOffset);
+          gl.uniform3f(this.ptLoc.posA, this.posA[0], this.posA[1], this.posA[2]);
+          gl.uniform3f(this.ptLoc.posB, this.posB[0], this.posB[1], this.posB[2]);
+          gl.uniformMatrix3fv(this.ptLoc.matA, false, this.matA);
+          gl.uniformMatrix3fv(this.ptLoc.invMatA, false, this.invMatA);
+          gl.uniformMatrix3fv(this.ptLoc.matB, false, this.matB);
+          gl.uniformMatrix3fv(this.ptLoc.invMatB, false, this.invMatB);
+          gl.uniform3f(this.ptLoc.bp0, this.bp0[0], this.bp0[1], this.bp0[2]);
+          gl.uniform3f(this.ptLoc.bp1, this.bp1[0], this.bp1[1], this.bp1[2]);
+          gl.uniform3f(this.ptLoc.bp2, this.bp2[0], this.bp2[1], this.bp2[2]);
+          gl.uniform3f(this.ptLoc.bp3, this.bp3[0], this.bp3[1], this.bp3[2]);
+          gl.uniform1f(this.ptLoc.rotA, rotA);
+          gl.uniform1f(this.ptLoc.rotB, rotB);
+          gl.uniform3f(this.ptLoc.cursorPos, this.cursorWorld[0], this.cursorWorld[1], this.cursorWorld[2]);
+          gl.uniform1f(this.ptLoc.cursorStr, this.cursorStrength);
+          gl.uniform1f(this.ptLoc.breathA, breathA);
+          gl.uniform1f(this.ptLoc.breathB, breathB);
+          gl.uniform1f(this.ptLoc.bridgePulse, bridgePulse);
+          gl.uniform1f(this.ptLoc.accent, this.accent + this.surge * 0.45);
+          gl.uniform1f(this.ptLoc.ignition, this.ignition);
+          gl.uniform1f(this.ptLoc.dive, this.dive);
+          gl.drawArrays(gl.POINTS, 0, this.particleCount);
+        }
 
         if (this.liveDust) {
           this.liveDust.render(cam, scene.w, scene.h, this.dpr, this.ignition);

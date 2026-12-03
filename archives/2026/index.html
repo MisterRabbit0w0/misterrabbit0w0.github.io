@@ -2,9 +2,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
+  
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Writing — Cedric</title>
+<link rel="canonical" href="https://misterrabbit0w0.github.io/archives/2026/">
 <meta name="description" content="算法、工具、前端、日常">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cedric · 织星">
@@ -18,12 +20,13 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://misterrabbit0w0.github.io/img/avatar/avatar.jpg">
 <meta name="keywords" content="算法,前端,工具,开源">
-<meta name="theme-color" id="spica-theme-color" content="#FAF8F5">
+<meta name="theme-color" id="spica-theme-color" content="#FBF8F4">
 <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" id="spica-favicon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180">
-<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#D84F8C">
+<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#B92B73">
+
 
 
 <script>
@@ -33,24 +36,36 @@
     var saved = localStorage.getItem('spica_theme_mode');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch (e) {}
-  var resolved = (pref === 'light' || pref === 'dark')
-    ? pref
-    : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var resolved = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-color-mode', resolved);
   document.documentElement.setAttribute('data-theme-pref', pref);
   var tc = document.getElementById('spica-theme-color');
   if (tc && true) {
-    tc.setAttribute('content', resolved === 'dark' ? '#14111B' : '#FAF8F5');
+    tc.setAttribute('content', resolved === 'dark' ? '#13111B' : '#FBF8F4');
   }
 })();
 </script>
 
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css"></noscript>
+
 
 <link rel="stylesheet" href="/css/shared.css">
 <link rel="stylesheet" href="/css/page.css">
@@ -58,6 +73,7 @@
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body class="is-inner">
 
+  <a href="#main-content" class="skip-link">跳至正文</a>
   
   <div class="inner-shell">
     
@@ -73,30 +89,30 @@
     <a href="/archives/" class="inner-link is-current">Writing</a>
     <a href="/projects/" class="inner-link">Projects</a>
     <a href="/about/" class="inner-link">About</a>
-    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
-      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换主题模式" aria-label="切换主题模式">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg></span>
     </button>
   </div>
 </nav>
 
-    <main class="inner-main">
+    <main id="main-content" class="inner-main" tabindex="-1">
       
 
 <header class="view-head">
   <h1 class="view-heading">2026</h1>
-  <span class="view-count">4 篇</span>
+  <span class="view-count" id="writing-count" data-total="4" aria-live="polite">4 篇</span>
 </header>
 
 <div class="writing-toolbar">
   <div class="filter-pills" role="navigation" aria-label="分类筛选">
     
-      <button type="button" class="filter-pill is-active" data-filter-cat="all">全部</button>
+      <a href="/archives/" class="filter-pill">全部</a>
       
-        <button type="button" class="filter-pill" data-filter-cat="AI">AI</button>
+        <a href="/categories/AI/" class="filter-pill">AI</a>
       
-        <button type="button" class="filter-pill" data-filter-cat="articles">articles</button>
+        <a href="/categories/articles/" class="filter-pill">articles</a>
       
-        <button type="button" class="filter-pill" data-filter-cat="tools">tools</button>
+        <a href="/categories/tools/" class="filter-pill">tools</a>
       
     
   </div>
@@ -150,7 +166,10 @@
   
 </div>
 
+<div class="writing-years" id="writing-search-results" hidden></div>
 <p class="writing-empty" id="writing-empty" hidden>没有匹配的文章。</p>
+
+
 
 
 
@@ -160,7 +179,7 @@
   <span>© 2026 Cedric · 织星</span>
   <div class="footer-links">
     
-    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    <span class="footer-counter" id="busuanzi_container_site_pv" hidden><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     
     
     <a href="https://github.com/misterrabbit0w0/misterrabbit0w0.github.io" target="_blank" rel="noopener noreferrer">GitHub</a>

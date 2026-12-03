@@ -2,15 +2,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
+  
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>如何优雅地使用 Git — Cedric</title>
-<meta name="description" content="本篇为 Git 新手教程，与其他教程直接扔一大堆命令上来并讲解用法不同，我会从新建一个项目开始，展示在真正的开发和多人协作场景下怎么使用 Git。 本文使用的示例仓库地址：calculator 虽然有了 AI 之后，大部分的分支管理和仓库维护都交给了 AI，但是 Git 的使用仍然显得尤为重要，在 AI 无法解决的合并场景或误删库恢复的情况下，必须要人工的介入。 谨以此文致敬仍然在古法编程的开发者">
+<link rel="canonical" href="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/">
+<meta name="description" content="本篇为 Git 新手教程，与其他教程直接扔一大堆命令上来并讲解用法不同，我会从新建一个项目开始，展示在真正的开发和多人协作场景下怎么使用 Git。 本文使用的示例仓库地址： calculator 虽然有了 AI 之后，大部分的分支管理和仓库维护都交给了 AI，但是 Git 的使用仍然显得尤为重要，在…">
 <meta property="og:type" content="article">
 <meta property="og:title" content="如何优雅地使用 Git">
 <meta property="og:url" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/index.html">
 <meta property="og:site_name" content="Cedric · 织星">
-<meta property="og:description" content="本篇为 Git 新手教程，与其他教程直接扔一大堆命令上来并讲解用法不同，我会从新建一个项目开始，展示在真正的开发和多人协作场景下怎么使用 Git。 本文使用的示例仓库地址：calculator 虽然有了 AI 之后，大部分的分支管理和仓库维护都交给了 AI，但是 Git 的使用仍然显得尤为重要，在 AI 无法解决的合并场景或误删库恢复的情况下，必须要人工的介入。 谨以此文致敬仍然在古法编程的开发者">
+<meta property="og:description" content="本篇为 Git 新手教程，与其他教程直接扔一大堆命令上来并讲解用法不同，我会从新建一个项目开始，展示在真正的开发和多人协作场景下怎么使用 Git。 本文使用的示例仓库地址： calculator 虽然有了 AI 之后，大部分的分支管理和仓库维护都交给了 AI，但是 Git 的使用仍然显得尤为重要，在…">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/initial-repo.png">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/git-status.png">
@@ -27,7 +29,7 @@
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-continue.png">
 <meta property="og:image" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-success.png">
 <meta property="article:published_time" content="2026-06-27T02:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-02T12:09:43.169Z">
+<meta property="article:modified_time" content="2026-12-03T13:49:41.989Z">
 <meta property="article:author" content="Cedric">
 <meta property="article:tag" content="best practices">
 <meta property="article:tag" content="git">
@@ -35,12 +37,15 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/initial-repo.png">
 <meta name="keywords" content="算法,前端,工具,开源">
-<meta name="theme-color" id="spica-theme-color" content="#FAF8F5">
+<meta name="theme-color" id="spica-theme-color" content="#FBF8F4">
 <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" id="spica-favicon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180">
-<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#D84F8C">
+<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#B92B73">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"如何优雅地使用 Git","description":"本篇为 Git 新手教程，与其他教程直接扔一大堆命令上来并讲解用法不同，我会从新建一个项目开始，展示在真正的开发和多人协作场景下怎么使用 Git。 本文使用的示例仓库地址： calculator 虽然有了 AI 之后，大部分的分支管理和仓库维护都交给了 AI，但是 Git 的使用仍然显得尤为重要，在…","url":"https://misterrabbit0w0.github.io/2026/06/27/2026-06-27-elegant-git-guideline/","datePublished":"2026-06-27T02:00:00.000Z","dateModified":"2026-12-03T13:49:41.989Z","author":{"@type":"Person","name":"Cedric"},"inLanguage":"zh-CN"}</script>
+
 
 
 <script>
@@ -50,24 +55,36 @@
     var saved = localStorage.getItem('spica_theme_mode');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch (e) {}
-  var resolved = (pref === 'light' || pref === 'dark')
-    ? pref
-    : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var resolved = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-color-mode', resolved);
   document.documentElement.setAttribute('data-theme-pref', pref);
   var tc = document.getElementById('spica-theme-color');
   if (tc && true) {
-    tc.setAttribute('content', resolved === 'dark' ? '#14111B' : '#FAF8F5');
+    tc.setAttribute('content', resolved === 'dark' ? '#13111B' : '#FBF8F4');
   }
 })();
 </script>
 
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css"></noscript>
+
 
 <link rel="stylesheet" href="/css/shared.css">
 <link rel="stylesheet" href="/css/page.css">
@@ -75,6 +92,7 @@
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body class="is-inner">
 
+  <a href="#main-content" class="skip-link">跳至正文</a>
   <div id="read-progress" aria-hidden="true"></div>
   <div class="inner-shell">
     
@@ -90,13 +108,13 @@
     <a href="/archives/" class="inner-link is-current">Writing</a>
     <a href="/projects/" class="inner-link">Projects</a>
     <a href="/about/" class="inner-link">About</a>
-    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
-      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换主题模式" aria-label="切换主题模式">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg></span>
     </button>
   </div>
 </nav>
 
-    <main class="inner-main">
+    <main id="main-content" class="inner-main" tabindex="-1">
       
 
 <article class="post-shell">
@@ -114,16 +132,16 @@
     <div class="post-meta">
       <time datetime="2026-06-27">2026-06-27</time>
       <span class="post-meta-sep" aria-hidden="true">·</span>
-      <span>20 min</span>
+      <span>23 min</span>
       
-        <span id="busuanzi_container_page_pv">
+        <span id="busuanzi_container_page_pv" hidden>
           <span class="post-meta-sep" aria-hidden="true">·</span>
           <span id="busuanzi_value_page_pv" aria-live="polite">—</span> 次阅读
         </span>
       
       
         <span class="post-meta-sep" aria-hidden="true">·</span>
-        <span>更新于 2026-12-02</span>
+        <span>更新于 2026-12-03</span>
       
     </div>
 
@@ -280,58 +298,58 @@
 </ul>
 <p>推荐选择: 勾选 <code>Enable file system caching</code>。</p>
 <h2 id="配置-Git-基本信息"><a href="#配置-Git-基本信息" class="headerlink" title="配置 Git 基本信息"></a>配置 Git 基本信息</h2><p>首先先检查 Git 是否安装成功，打开终端输入：</p>
-<pre><code class="highlight bash">git --version</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git --version</code></pre></div>
 
 <p>如果正常输出版本号，没有类似找不到命令的报错，则说明安装成功。</p>
 <p>然后是基本的署名信息，可以使用 <code>git commit -s</code> 使得提交带有署名信息，这对部分开源项目是必须的。</p>
-<pre><code class="highlight bash">git config --global user.name <span class="string">&quot;Your Name&quot;</span>
-git config --global user.email <span class="string">&quot;Your Email&quot;</span></code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git config --global user.name <span class="string">&quot;Your Name&quot;</span>
+git config --global user.email <span class="string">&quot;Your Email&quot;</span></code></pre></div>
 
 <h2 id="实战操作"><a href="#实战操作" class="headerlink" title="实战操作"></a>实战操作</h2><p><del>多标题致歉</del></p>
 <p>我会用一个简易计算器的项目来展示相关操作，这个项目实现功能很简单，就是让用户输入一个算式，然后输出结果，暂时只考虑加减乘除和乘方五种运算，面向对象设计，相关算法包括中缀转后缀表达式。</p>
 <h3 id="创建仓库"><a href="#创建仓库" class="headerlink" title="创建仓库"></a>创建仓库</h3><p>Git 的操作对象是仓库，仓库可以理解为一个包含了特殊文件夹 <code>.git</code> 的文件夹，在这个特殊的文件夹下包含了此项目的所有历史和分支信息。</p>
 <p>如果是从头开发一个自己的项目，可以新建一个文件夹&#x2F;在一个空文件夹下使用命令</p>
-<pre><code class="highlight bash">git init</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git init</code></pre></div>
 
 <p>以创建一个新的 Git 仓库。</p>
 <p>如果是从远程仓库克隆一个已有的项目，可以使用命令</p>
-<pre><code class="highlight bash">git <span class="built_in">clone</span> &lt;远程仓库地址&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git <span class="built_in">clone</span> &lt;远程仓库地址&gt;</code></pre></div>
 
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/initial-repo.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/initial-repo.png" width="1098" height="171" loading="lazy" decoding="async" alt="initial repo"></p>
 <h3 id="修改仓库内容"><a href="#修改仓库内容" class="headerlink" title="修改仓库内容"></a>修改仓库内容</h3><p>文件夹成为仓库之后，Git 会自动追踪文件(夹)的变化，可以通过</p>
-<pre><code class="highlight bash">git status</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git status</code></pre></div>
 
 <p>查看仓库的状态。</p>
 <p>比如现在，我写了一个最基础的能计算加减运算的计算器(代码就不贴了，想必大家都会)，命名为 <code>add_and_sub.cpp</code>，然后我在仓库里执行 <code>git status</code>，就会看到类似下面的输出：</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status.png" width="1087" height="253" loading="lazy" decoding="async" alt="git status"></p>
 <p>Untracked files 这一部分意味着 Git 发现了一个新文件，但是在历史中没有它的记录。</p>
 <p>此时，可以执行 <code>git add .</code> 将所有新文件添加到暂存区，或者用 <code>git add &lt;fileName&gt;</code> 添加指定名称文件，此后，该文件就会被标记为已跟踪。</p>
 <hr>
 <p>暂存区的概念：本地的工作区可以简单地认为是电脑上编辑文件可被 Git 发现的那个区域，仓库则是 Git 保存所有提交的记录的地方。暂存区相当于这两者之间的一个缓存区，你在此处的更改仍然还没有被记录到仓库中。</p>
 <hr>
 <p>加入暂存区后，再次执行 <code>git status</code>，就会看到类似下面的输出：</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-add.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-add.png" width="927" height="219" loading="lazy" decoding="async" alt="git status add"></p>
 <p><code>Changes to be committed</code> 意味着下面的内容已经被添加到暂存区，等待提交。</p>
 <h3 id="提交更改"><a href="#提交更改" class="headerlink" title="提交更改"></a>提交更改</h3><p>提交(commit)是版本管理和协作中最重要的一步操作。</p>
 <p>一般建议在 commit 之前，先执行 <code>git status</code> 查看当前仓库状态，确认要提交的内容。</p>
 <p>最简单的提交命令是 <code>git commit -m &quot;提交信息&quot;</code>。</p>
 <p><code>-m</code> 参数后面跟的内容是本次提交的说明信息，建议使用 <a target="_blank" rel="noopener" href="https://www.conventionalcommits.org/en/v1.0.0/">Conventional Commits 规范</a>。</p>
 <p>例如，对于这一次的修改，我的提交写成</p>
-<pre><code class="highlight bash">git commit -m <span class="string">&quot;feat: Add calculator class with expression evaluation&quot;</span></code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git commit -m <span class="string">&quot;feat: Add calculator class with expression evaluation&quot;</span></code></pre></div>
 
 <p>提交后，再次运行 <code>git status</code>，应该提示</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-commit.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-commit.png" width="531" height="57" loading="lazy" decoding="async" alt="git status commit"></p>
 <p>提交历史可以执行 <code>git log</code> 查看</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-log.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-log.png" width="1079" height="144" loading="lazy" decoding="async" alt="git log"></p>
 <p>commit 后面那一长串，是 Git 自动生成的提交哈希，用于唯一标识一次提交。后续我们会讲到删除&#x2F;修改提交历史，如何通过哈希回退到某一次提交。</p>
 <p><code>HEAD -&gt;</code> 表示指向当前分支。<code>master</code> 是分支名字，指向最新的提交。有关 <code>HEAD</code>, <code>ref</code>, <code>:</code>, <code>~</code>, <code>^</code> 等特殊名词和符号，我们会在后续分别介绍。</p>
 <p><code>git commit</code> 有一个比较简便的用法 <code>git commit -am &quot;提交信息&quot;</code>，它会自动将所有已跟踪的文件加入暂存区并提交，但是不会添加未跟踪的文件到暂存区。</p>
 <p>另外一个用的多的功能是 signoff，可以在提交时加上 <code>-s</code> 参数，表示你同意本次提交的内容，并且愿意为此负责。加入签名参数的提交信息末尾会自动生成</p>
-<pre><code class="highlight plaintext">Signed-off-by: Your Name &lt;Your Email&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight plaintext">Signed-off-by: Your Name &lt;Your Email&gt;</code></pre></div>
 
 <p>此功能一般用于大型开源项目代码追责。</p>
 <h3 id="分支操作"><a href="#分支操作" class="headerlink" title="分支操作"></a>分支操作</h3><p>可以看到，我的 Git 在新建仓库时，会使用 <code>master</code> 作为默认分支名称，但是现在大部分仓库都将默认分支改为了 <code>main</code>，所以我需要迁移分支。</p>
-<pre><code class="highlight bash">git branch -m master main</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git branch -m master main</code></pre></div>
 
 <p><code>-m</code> 参数表示重命名分支。</p>
 <p>分支操作是 Git 的核心功能之一，分支表示从某一次提交开始，新建一个独立的开发栈，在此分支上的提交不会影响其他分支。</p>
@@ -340,12 +358,12 @@ git config --global user.email <span class="string">&quot;Your Email&quot;</span
 <p>我们可以使用 <code>git branch &lt;分支名称&gt;</code> 新建一个分支，使用 <code>git checkout &lt;分支名称&gt;</code> 签出到该分支。</p>
 <p>现在 Git 提供了语义更明确的命令 <code>switch</code> 用于切换分支。</p>
 <p>更快捷的方式是一步创建并切换</p>
-<pre><code class="highlight bash">git switch -c &lt;新分支名&gt;   <span class="comment"># -c 代表 create</span>
-git checkout -b &lt;新分支名&gt; <span class="comment"># -b 代表 branch</span></code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch -c &lt;新分支名&gt;   <span class="comment"># -c 代表 create</span>
+git checkout -b &lt;新分支名&gt; <span class="comment"># -b 代表 branch</span></code></pre></div>
 
 <p>我创建的分支是 <code>mul_and_div</code>，另外一个人创建的分支是 <code>pow</code>。</p>
 <p>可以使用 <code>git branch</code> 查看当前仓库分支情况。</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-branch.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-branch.png" width="318" height="84" loading="lazy" decoding="async" alt="git branch"></p>
 <p><code>*</code> 表示当前所在分支。</p>
 <p>最好，分支命名也遵循 <a target="_blank" rel="noopener" href="https://conventionalbranch.org/zh/">Conventional Branch 规范</a>，例如 <code>feat/mul-and-div</code>，<code>feat/pow</code>。</p>
 <h3 id="推送代码"><a href="#推送代码" class="headerlink" title="推送代码"></a>推送代码</h3><p>在此之前，需要先明确远程仓库的概念。</p>
@@ -355,27 +373,27 @@ git checkout -b &lt;新分支名&gt; <span class="comment"># -b 代表 branch</s
 <p>远程克隆的仓库，会自动创建一个名为 <code>origin</code> 的远程仓库地址，指向克隆的远程仓库。</p>
 <p>如果此远程仓库是一个其他项目的 fork (fork是一个对仓库的操作，用于创建一个现有仓库的副本并进行修改)，那么其通常还带有一个 <code>upstream</code> 信息，指向原始仓库。</p>
 <p>可以通过 <code>git remote -v</code> 查看当前仓库的远程仓库信息。</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-remote-v.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-remote-v.png" width="943" height="61" loading="lazy" decoding="async" alt="git remote v"></p>
 <p>我关联了我的私人仓库，所以隐藏了仓库地址。</p>
 <p>第一行 <code>fetch</code> 的含义是，<code>git pull/git fetch</code> 命令会从此拉取代码。</p>
 <p>第二行 <code>push</code> 的含义是，<code>git push</code> 命令会将代码推送到此。</p>
 <p>一般这两个地址是一致的，如果在某些特殊情况下，可能要从一个只读仓库中获取代码，推送到另一个 fork 或私人仓库中，可以使用</p>
-<pre><code class="highlight bash">git remote set-url --push origin &lt;新的push地址&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git remote set-url --push origin &lt;新的push地址&gt;</code></pre></div>
 
 <p>修改 <code>push</code> 地址，对 <code>fetch</code> 的修改同理。</p>
 <p>首次提交代码到远程仓库时，需要指定远程仓库和分支名称，例如：</p>
-<pre><code class="highlight bash">git push &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git push &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre></div>
 
 <p>推送时，可能被拒绝</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-push-fail.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-push-fail.png" width="1235" height="198" loading="lazy" decoding="async" alt="git push fail"></p>
 <p>这是因为 Git 在推送时会检查仓库提交历史，如果本地提交历史落后于远程仓库，Git 会拒绝推送。</p>
 <p>这里有一个快进(fast-forward) 的概念。<strong>快进</strong> 是指，你要推送的代码的本地的提交历史包含了远程仓库的所有提交历史，并且在此基础上新增了提交。</p>
 <p>遇到落后于远程仓库的情况时，可以先拉取远程仓库的代码，再推送。</p>
-<pre><code class="highlight bash">git pull &lt;远程仓库名称&gt; &lt;远程分支名称&gt;
-git push &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git pull &lt;远程仓库名称&gt; &lt;远程分支名称&gt;
+git push &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre></div>
 
 <p>或者当你确定本地的提交历史是正确的，可以使用 <code>--force</code> 强制推送。</p>
-<pre><code class="highlight bash">git push --force &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git push --force &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre></div>
 
 <p>一般在本地和远程同时新建仓库会遇到一些兼容问题，因为两者的提交历史完全不一样，所以一般可以用 <code>--force</code>，但对已经在开发&#x2F;公用分支上尽量不要用此危险命令。</p>
 <h3 id="拉取-更新代码"><a href="#拉取-更新代码" class="headerlink" title="拉取&#x2F;更新代码"></a>拉取&#x2F;更新代码</h3><p>这个一般用在多人开发中，有人已经完成了开发-&gt;提交-&gt;推送-&gt;合并分支的全流程后，代码比本地的新。需要在最新的版本上继续开发。</p>
@@ -391,22 +409,22 @@ git push &lt;远程仓库名称&gt; &lt;远程分支名称&gt;</code></pre>
 </li>
 <li><p>本地有不同于远程仓库的提交历史。</p>
 <p>这种情况比较有意思。理论上来讲，任何新功能的开发都不应该直接在 main 上进行，所以现实中出现的情况应该类似于</p>
-<pre><code class="highlight plaintext">A---B---C  origin/main
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight plaintext">A---B---C  origin/main
      \
-      D---E  feat/mul-and-div</code></pre>
+      D---E  feat/mul-and-div</code></pre></div>
 
 <p>本地 <code>main</code> 停留在 <code>B</code>，远程仓库的 <code>main</code> 已经更新到了 <code>C</code>，而本地的分支 <code>feat/mul-and-div</code> 已经提交了两个新的提交 <code>D</code> 和 <code>E</code>。</p>
 <p>这种处理一般是：先更新本地的 <code>main</code>，然后再将功能分支接在新的 <code>main</code> 上。</p>
-<pre><code class="highlight bash">git switch main <span class="comment"># 保证回到 main 分支</span>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch main <span class="comment"># 保证回到 main 分支</span>
 git pull origin main <span class="comment"># 拉取远程 main 分支的最新代码</span>
 git switch feat/mul-and-div <span class="comment"># 切换回功能分支</span>
-git rebase main <span class="comment"># 将功能分支接在新的 main 分支上</span></code></pre>
+git rebase main <span class="comment"># 将功能分支接在新的 main 分支上</span></code></pre></div>
 
 <p><code>rebase</code> 命令的含义是，将当前分支的提交历史，重新应用到指定分支的最新提交之后。</p>
 <p>在上述例子中，<code>git rebase main</code> 会将 <code>feat/mul-and-div</code> 分支上的提交 <code>D</code> 和 <code>E</code> 重新应用到 <code>main</code> 分支的最新提交 <code>C</code> 之后，提交图变成了</p>
-<pre><code class="highlight plaintext">A---B---C  main / origin/main
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight plaintext">A---B---C  main / origin/main
          \
-          D&#x27;---E&#x27;  feat/mul-and-div</code></pre>
+          D&#x27;---E&#x27;  feat/mul-and-div</code></pre></div>
 
 <p><code>D&#39;</code> 和 <code>E&#39;</code> 是 <code>D</code> 和 <code>E</code> 的重新应用后的提交，如果没有冲突，提交的实际内容和 <code>D</code>，<code>E</code> 一样，但是哈希不同，Git 会把它们当作不同的提交，所以 <strong>一定</strong> 不能在公共分支上使用 <code>rebase</code> 命令，否则会影响所有人的提交历史。</p>
 </li>
@@ -419,47 +437,47 @@ git rebase main <span class="comment"># 将功能分支接在新的 main 分支�
 <h3 id="合并分支"><a href="#合并分支" class="headerlink" title="合并分支"></a>合并分支</h3><p>合并分支是指将一个分支的修改合并到另一个分支中。常见的合并方式有两种: <code>merge</code> 和 <code>rebase</code>。</p>
 <p><code>rebase</code> 已在 <a href="#%E6%8B%89%E5%8F%96-%E6%9B%B4%E6%96%B0%E4%BB%A3%E7%A0%81">上文</a> 介绍过，是一种把提交历史整理成线性的方式。</p>
 <p><code>merge</code> 则是完整地记录不同分支上的提交历史，可以清晰地展现多人开发不同分支的图景。</p>
-<pre><code class="highlight plaintext">A---B---E-------F  main
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight plaintext">A---B---E-------F  main
      \         /
-      C---D---   feat/mul-and-div</code></pre>
+      C---D---   feat/mul-and-div</code></pre></div>
 
 <p>如上图，分支 <code>feat/mul-and-div</code> 在 <code>B</code> 处被签出，加入了两个新提交，同时 <code>main</code> 上也有一个新提交 <code>E</code>，在 <code>main</code> 分支上执行 <code>git merge feat/mul-and-div</code>，会生成一个新的 <code>merge</code> 提交 <code>F</code>，合并两个分支的修改。</p>
 <h3 id="处理冲突"><a href="#处理冲突" class="headerlink" title="处理冲突"></a>处理冲突</h3><p>在多人协作环境下，可能在不同分支中，会修改了同一文件的同一部分内容，Git 无法处理这种冲突，需要人工介入。</p>
 <p>例如我们的例子，我先合并了 <code>feat/mul-and-div</code> 的修改</p>
-<pre><code class="highlight bash">git switch main
-git merge feat/mul-and-div</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch main
+git merge feat/mul-and-div</code></pre></div>
 
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-merge-no-conflict.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-merge-no-conflict.png" width="690" height="112" loading="lazy" decoding="async" alt="git merge no conflict"></p>
 <p>这是一次常见的快进合并。</p>
 <p>在这之后，另外一个人完成了 <code>feat/pow</code> 分支的开发，他先获取最新的 <code>main</code> 分支代码</p>
-<pre><code class="highlight bash">git switch main
-git pull origin main</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch main
+git pull origin main</code></pre></div>
 
 <p>然后他需要先 <code>rebase</code> 他的 <code>feat/pow</code> 分支到最新的 <code>main</code> 分支上</p>
-<pre><code class="highlight bash">git switch feat/pow
-git rebase main</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch feat/pow
+git rebase main</code></pre></div>
 
 <p>这时，他发现</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-conflict.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-conflict.png" width="1242" height="255" loading="lazy" decoding="async" alt="git rebase conflict"></p>
 <p>更新受阻，产生冲突。我们使用 <code>git status</code> 查看冲突文件</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-conflict.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-status-conflict.png" width="1018" height="531" loading="lazy" decoding="async" alt="git status conflict"></p>
 <p>此时，用代码编辑器打开你的冲突文件，会看到</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-conflict-code.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-conflict-code.png" width="1341" height="1221" loading="lazy" decoding="async" alt="git rebase conflict code"></p>
 <p>注意到这是对同一个函数的修改，Git 无法自动选择，需要人工介入。</p>
 <p>手动解决冲突后，执行 <code>git add &lt;冲突文件&gt;</code>，让 Git 知道冲突已经解决，再执行 <code>git rebase --continue</code> 继续 rebase 过程。</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-continue.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-continue.png" width="1146" height="851" loading="lazy" decoding="async" alt="git rebase continue"></p>
 <p>这个图片是因为我们没有填写 commit message，还记得吗？ <code>merge</code> 和 <code>rebase</code> 都要重新生成提交节点，commit message 是必须的。自动处理的 <code>merge</code> 和 <code>rebase</code> 会自动生成信息。</p>
 <p><code>rebase</code> 过程可能会遇到多次冲突，需要重复上述操作，直到 rebase 完成。</p>
 <p><code>rebase</code> 成功后，能看到类似</p>
-<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-success.png"></p>
+<p><img src="/2026/06/27/2026-06-27-elegant-git-guideline/git-rebase-success.png" width="1121" height="87" loading="lazy" decoding="async" alt="git rebase success"></p>
 <p>此时，我们解决完冲突，可以将 <code>feat/pow</code> 分支的修改合并到 <code>main</code> 分支上。</p>
-<pre><code class="highlight bash">git switch main
-git merge feat/pow</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git switch main
+git merge feat/pow</code></pre></div>
 
 <p>就不会再遇到冲突。</p>
 <p>一般合并完功能后，旧分支一般不保留，可以选择关闭或者删除</p>
-<pre><code class="highlight bash">git branch -d feat/mul-and-div
-git branch -d feat/pow</code></pre>
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">bash</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight bash">git branch -d feat/mul-and-div
+git branch -d feat/pow</code></pre></div>
 
 <p>但图谱上仍然会保留这些分支的提交历史。很多分支的生命周期都停留在本地，除非是一个多人分工的分支，持续几个小时或几天。</p>
 <h3 id="撤销-修改操作"><a href="#撤销-修改操作" class="headerlink" title="撤销&#x2F;修改操作"></a>撤销&#x2F;修改操作</h3><p>这是我认为对新手而言最重要的一个部分，Git 的强大历史和分支管理系统让你的每次提交历史都有迹可循，所以如果你错误提交了一些东西，比如你的个人隐私信息到公开仓库中，最正确的选择不是通过新提交去覆盖错误文件，因为其他人仍然能通过提交历史找到你的隐私信息；而是通过修改提交历史的方式彻底删除这些信息。</p>
@@ -470,7 +488,7 @@ git branch -d feat/pow</code></pre>
 <h4 id="我把错误的文件添加到了暂存区"><a href="#我把错误的文件添加到了暂存区" class="headerlink" title="我把错误的文件添加到了暂存区"></a>我把错误的文件添加到了暂存区</h4><p>Git 追踪文件行为受到 <code>.gitignore</code> 影响。</p>
 <hr>
 <p><code>.gitignore</code> 的核心语法和常见写法如下。规则以行为单位</p>
-<pre><code class="highlight plaintext"># `#` 开头为注释，会被忽略；空行也会被忽略
+<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">text</span><button type="button" class="code-copy-btn" aria-label="复制代码"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span class="code-copy-label">复制</span></button></div><pre tabindex="0" data-spica-wrapped="1"><code class="highlight plaintext"># `#` 开头为注释，会被忽略；空行也会被忽略
 
 .env # 忽略所有名为 `.env` 的文件，无论其位于何处
 node_modules/ # 忽略所有名为 `node_modules` 的目录，无论其位于何处
@@ -479,7 +497,7 @@ node_modules/ # 忽略所有名为 `node_modules` 的目录，无论其位于何
 password?.txt # 忽略所有 `password1.txt`、`password2.txt` 等文件，`?` 表示匹配任意单个字符
 image[12].png # 忽略 `image1.png` 和 `image2.png`，`[]` 表示匹配括号内的任意一个字符
 /logs/**/*.log # 忽略 `logs` 目录下的所有子目录中的 `.log` 文件，`**/` 表示匹配任意层级的子目录
-!config.json # 取消忽略 `config.json` 文件，`!` 表示取反</code></pre>
+!config.json # 取消忽略 `config.json` 文件，`!` 表示取反</code></pre></div>
 
 <p><code>.gitignore</code> 可以放置在任意目录下，生效范围是它所在的文件夹以及该文件夹下的所有子文件夹，子目录下的 <code>.gitignore</code> 会覆盖父目录的规则。</p>
 <p><code>.gitignore</code> 只会影响其修改之后开始被追踪的文件，已被追踪文件不受影响，如果要取消追踪，可以使用 <code>git rm --cached &lt;文件名&gt;</code>，该命令会将文件从暂存区移除，但不会删除工作区的文件。</p>
@@ -532,9 +550,26 @@ image[12].png # 忽略 `image1.png` 和 `image2.png`，`[]` 表示匹配括号�
   <aside class="post-toc-aside" aria-label="文章目录">
     <div class="toc-rail">
       <span class="toc-slug" aria-hidden="true"></span>
-      <a href="#安装-Git" class="toc-item toc-h2">安装 Git</a><a href="#配置-Git-基本信息" class="toc-item toc-h2">配置 Git 基本信息</a><a href="#实战操作" class="toc-item toc-h2">实战操作</a><a href="#创建仓库" class="toc-item toc-h3">创建仓库</a><a href="#修改仓库内容" class="toc-item toc-h3">修改仓库内容</a><a href="#提交更改" class="toc-item toc-h3">提交更改</a><a href="#分支操作" class="toc-item toc-h3">分支操作</a><a href="#推送代码" class="toc-item toc-h3">推送代码</a><a href="#拉取-更新代码" class="toc-item toc-h3">拉取&#x2F;更新代码</a><a href="#合并分支" class="toc-item toc-h3">合并分支</a><a href="#处理冲突" class="toc-item toc-h3">处理冲突</a><a href="#撤销-修改操作" class="toc-item toc-h3">撤销&#x2F;修改操作</a><a href="#我不再想要我的工作区修改" class="toc-item toc-h4">我不再想要我的工作区修改</a><a href="#我把错误的文件添加到了暂存区" class="toc-item toc-h4">我把错误的文件添加到了暂存区</a><a href="#我需要修改提交的内容" class="toc-item toc-h4">我需要修改提交的内容</a><a href="#我需要撤销提交" class="toc-item toc-h4">我需要撤销提交</a><a href="#分发版本" class="toc-item toc-h3">分发版本</a><a href="#写在最后" class="toc-item toc-h2">写在最后</a>
+      <a href="#安装-Git" class="toc-item toc-h2">安装 Git</a><a href="#配置-Git-基本信息" class="toc-item toc-h2">配置 Git 基本信息</a><a href="#实战操作" class="toc-item toc-h2">实战操作</a><a href="#创建仓库" class="toc-item toc-h3">创建仓库</a><a href="#修改仓库内容" class="toc-item toc-h3">修改仓库内容</a><a href="#提交更改" class="toc-item toc-h3">提交更改</a><a href="#分支操作" class="toc-item toc-h3">分支操作</a><a href="#推送代码" class="toc-item toc-h3">推送代码</a><a href="#拉取-更新代码" class="toc-item toc-h3">拉取/更新代码</a><a href="#合并分支" class="toc-item toc-h3">合并分支</a><a href="#处理冲突" class="toc-item toc-h3">处理冲突</a><a href="#撤销-修改操作" class="toc-item toc-h3">撤销/修改操作</a><a href="#我不再想要我的工作区修改" class="toc-item toc-h4">我不再想要我的工作区修改</a><a href="#我把错误的文件添加到了暂存区" class="toc-item toc-h4">我把错误的文件添加到了暂存区</a><a href="#我需要修改提交的内容" class="toc-item toc-h4">我需要修改提交的内容</a><a href="#我需要撤销提交" class="toc-item toc-h4">我需要撤销提交</a><a href="#分发版本" class="toc-item toc-h3">分发版本</a><a href="#写在最后" class="toc-item toc-h2">写在最后</a>
     </div>
   </aside>
+
+  <div class="toc-floating" id="toc-floating">
+    <div class="toc-drawer" id="toc-drawer" role="dialog" aria-label="文章目录" hidden>
+      <div class="toc-drawer-head">
+        <span>目录</span>
+        <button type="button" class="toc-drawer-close" id="toc-drawer-close" aria-label="关闭目录">&times;</button>
+      </div>
+      <nav class="toc-drawer-list" aria-label="文章章节">
+        <a href="#安装-Git" class="toc-item toc-h2">安装 Git</a><a href="#配置-Git-基本信息" class="toc-item toc-h2">配置 Git 基本信息</a><a href="#实战操作" class="toc-item toc-h2">实战操作</a><a href="#创建仓库" class="toc-item toc-h3">创建仓库</a><a href="#修改仓库内容" class="toc-item toc-h3">修改仓库内容</a><a href="#提交更改" class="toc-item toc-h3">提交更改</a><a href="#分支操作" class="toc-item toc-h3">分支操作</a><a href="#推送代码" class="toc-item toc-h3">推送代码</a><a href="#拉取-更新代码" class="toc-item toc-h3">拉取/更新代码</a><a href="#合并分支" class="toc-item toc-h3">合并分支</a><a href="#处理冲突" class="toc-item toc-h3">处理冲突</a><a href="#撤销-修改操作" class="toc-item toc-h3">撤销/修改操作</a><a href="#我不再想要我的工作区修改" class="toc-item toc-h4">我不再想要我的工作区修改</a><a href="#我把错误的文件添加到了暂存区" class="toc-item toc-h4">我把错误的文件添加到了暂存区</a><a href="#我需要修改提交的内容" class="toc-item toc-h4">我需要修改提交的内容</a><a href="#我需要撤销提交" class="toc-item toc-h4">我需要撤销提交</a><a href="#分发版本" class="toc-item toc-h3">分发版本</a><a href="#写在最后" class="toc-item toc-h2">写在最后</a>
+      </nav>
+    </div>
+    <button type="button" class="toc-fab" id="toc-fab" aria-label="打开文章目录" aria-expanded="false" aria-controls="toc-drawer" title="目录">
+      
+<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h12"/></svg></span>
+
+    </button>
+  </div>
   
 </article>
 
@@ -544,7 +579,7 @@ image[12].png # 忽略 `image1.png` 和 `image2.png`，`[]` 表示匹配括号�
   <span>© 2026 Cedric · 织星</span>
   <div class="footer-links">
     
-    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    <span class="footer-counter" id="busuanzi_container_site_pv" hidden><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     
     
     <a href="https://github.com/misterrabbit0w0/misterrabbit0w0.github.io" target="_blank" rel="noopener noreferrer">GitHub</a>

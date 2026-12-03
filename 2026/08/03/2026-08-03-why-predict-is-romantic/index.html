@@ -2,18 +2,20 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
+  
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI，狐狸和仿生人 — Cedric</title>
-<meta name="description" content="他说自己必须拯救地球于是我问道地球也包括我吗？ @亚托莉《ATRI-My Dear Moments-》  看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。 游戏里，夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（？） 终端里，一个未必理解自己正在做什么的 agent，正在不知疲倦地读取文件、修改代码、完成任务。还在写">
+<link rel="canonical" href="https://misterrabbit0w0.github.io/2026/08/03/2026-08-03-why-predict-is-romantic/">
+<meta name="description" content="他说自己必须拯救地球 于是我问道 地球也包括我吗？ @亚托莉 《ATRI-My Dear Moments-》 看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。 游戏里， 夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（…">
 <meta property="og:type" content="article">
 <meta property="og:title" content="AI，狐狸和仿生人">
 <meta property="og:url" content="https://misterrabbit0w0.github.io/2026/08/03/2026-08-03-why-predict-is-romantic/index.html">
 <meta property="og:site_name" content="Cedric · 织星">
-<meta property="og:description" content="他说自己必须拯救地球于是我问道地球也包括我吗？ @亚托莉《ATRI-My Dear Moments-》  看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。 游戏里，夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（？） 终端里，一个未必理解自己正在做什么的 agent，正在不知疲倦地读取文件、修改代码、完成任务。还在写">
+<meta property="og:description" content="他说自己必须拯救地球 于是我问道 地球也包括我吗？ @亚托莉 《ATRI-My Dear Moments-》 看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。 游戏里， 夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（…">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-08-03T09:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-02T12:09:43.171Z">
+<meta property="article:modified_time" content="2026-12-03T13:49:41.992Z">
 <meta property="article:author" content="Cedric">
 <meta property="article:tag" content="ai">
 <meta property="article:tag" content="love">
@@ -21,12 +23,15 @@
 <meta property="article:tag" content="robotics">
 <meta name="twitter:card" content="summary">
 <meta name="keywords" content="算法,前端,工具,开源">
-<meta name="theme-color" id="spica-theme-color" content="#FAF8F5">
+<meta name="theme-color" id="spica-theme-color" content="#FBF8F4">
 <link rel="alternate" type="application/atom+xml" href="/atom.xml" title="Cedric · 织星">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any">
 <link rel="icon" id="spica-favicon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" sizes="180x180">
-<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#D84F8C">
+<link rel="mask-icon" href="/safari-pinned-tab.svg?v=3" color="#B92B73">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI，狐狸和仿生人","description":"他说自己必须拯救地球 于是我问道 地球也包括我吗？ @亚托莉 《ATRI-My Dear Moments-》 看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。 游戏里， 夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（…","url":"https://misterrabbit0w0.github.io/2026/08/03/2026-08-03-why-predict-is-romantic/","datePublished":"2026-08-03T09:00:00.000Z","dateModified":"2026-12-03T13:49:41.992Z","author":{"@type":"Person","name":"Cedric"},"inLanguage":"zh-CN"}</script>
+
 
 
 <script>
@@ -36,24 +41,36 @@
     var saved = localStorage.getItem('spica_theme_mode');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch (e) {}
-  var resolved = (pref === 'light' || pref === 'dark')
-    ? pref
-    : ((new Date().getHours() >= 18 || new Date().getHours() < 6) ? 'dark' : 'light');
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var resolved = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-color-mode', resolved);
   document.documentElement.setAttribute('data-theme-pref', pref);
   var tc = document.getElementById('spica-theme-color');
   if (tc && true) {
-    tc.setAttribute('content', resolved === 'dark' ? '#14111B' : '#FAF8F5');
+    tc.setAttribute('content', resolved === 'dark' ? '#13111B' : '#FBF8F4');
   }
 })();
 </script>
 
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Regular/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Medium/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-SemiBold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Bold/result.css"></noscript>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@chinese-fonts/maple-mono-cn@2.0.0/dist/MapleMono-CN-Italic/result.css"></noscript>
+
 
 <link rel="stylesheet" href="/css/shared.css">
 <link rel="stylesheet" href="/css/page.css">
@@ -61,6 +78,7 @@
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body class="is-inner">
 
+  <a href="#main-content" class="skip-link">跳至正文</a>
   <div id="read-progress" aria-hidden="true"></div>
   <div class="inner-shell">
     
@@ -76,13 +94,13 @@
     <a href="/archives/" class="inner-link is-current">Writing</a>
     <a href="/projects/" class="inner-link">Projects</a>
     <a href="/about/" class="inner-link">About</a>
-    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换明暗" aria-label="切换明暗模式" aria-pressed="false">
-      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg></span>
+    <button type="button" class="inner-theme-btn" id="inner-theme-toggle" title="切换主题模式" aria-label="切换主题模式">
+      <span class="ic" id="inner-theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg></span>
     </button>
   </div>
 </nav>
 
-    <main class="inner-main">
+    <main id="main-content" class="inner-main" tabindex="-1">
       
 
 <article class="post-shell">
@@ -100,16 +118,16 @@
     <div class="post-meta">
       <time datetime="2026-08-03">2026-08-03</time>
       <span class="post-meta-sep" aria-hidden="true">·</span>
-      <span>3 min</span>
+      <span>4 min</span>
       
-        <span id="busuanzi_container_page_pv">
+        <span id="busuanzi_container_page_pv" hidden>
           <span class="post-meta-sep" aria-hidden="true">·</span>
           <span id="busuanzi_value_page_pv" aria-live="polite">—</span> 次阅读
         </span>
       
       
         <span class="post-meta-sep" aria-hidden="true">·</span>
-        <span>更新于 2026-12-02</span>
+        <span>更新于 2026-12-03</span>
       
     </div>
 
@@ -135,7 +153,7 @@
 <footer><strong><div align=right>@亚托莉</strong><cite><a target="_blank" rel="noopener" href="https://atri-mdm.com/">《ATRI-My Dear Moments-》</div></a></cite></footer></blockquote>
 
 <p>看《ATRI》的时候，我的 Claude Code 正在另一个窗口里帮我完成小学期大作业。</p>
-<p>游戏里，<span class="spoiler" tabindex="0" title="剧透">夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（？）</span></p>
+<p>游戏里，<span class="spoiler" role="button" tabindex="0" aria-expanded="false" aria-label="剧透内容，点击显示或隐藏" title="点击显示剧透">夏生最终相信亚托莉拥有真正的意识和“心”，并在许多年后，于虚拟世界中与她重逢，安享晚年（？）</span></p>
 <p>终端里，一个未必理解自己正在做什么的 agent，正在不知疲倦地读取文件、修改代码、完成任务。<del>还在写 TDD 测试。我求你别写测试了。</del></p>
 <p>这两件事看上去没什么关系。</p>
 <p>一边是仿生少女、海平面上升和关于灵魂的故事；另一边只是现在已经随处可见的代码场景。我不会因为哪个模型今天写出的代码一次运行通过，就突然把它当成高性能萝卜子。更多时候，我只会觉得：人工智能发展了这么多年，目前最引人注目的成果，怎么还是一个不断预测下一个词的大语言（大预言）模型。是不是各位科学家其实还没有开始发力？</p>
@@ -209,7 +227,7 @@
   <span>© 2026 Cedric · 织星</span>
   <div class="footer-links">
     
-    <span class="footer-counter" id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
+    <span class="footer-counter" id="busuanzi_container_site_pv" hidden><span id="busuanzi_value_site_pv" aria-live="polite">—</span> 次访问</span>
     
     
     <a href="https://github.com/misterrabbit0w0/misterrabbit0w0.github.io" target="_blank" rel="noopener noreferrer">GitHub</a>
