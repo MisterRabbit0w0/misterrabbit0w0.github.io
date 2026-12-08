@@ -117,12 +117,16 @@
     
   </div>
 
-  <label class="search-inline">
-    
+  <div class="search-pill" id="writing-search-wrap">
+    <label class="search-inline" for="writing-search">
+      
 <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
 
-    <input type="search" id="writing-search" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
-  </label>
+      <input type="search" id="writing-search" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
+      <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+    </label>
+    <button type="button" class="search-clear-drop" id="writing-search-clear" aria-label="清空搜索" title="清空搜索" tabindex="-1">&times;</button>
+  </div>
 </div>
 
 <div class="writing-years" id="writing-list">

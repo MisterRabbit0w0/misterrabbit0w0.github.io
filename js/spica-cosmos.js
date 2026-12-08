@@ -692,6 +692,14 @@
   uniform float u_dive;
   uniform vec3  u_diveCol;
   uniform float u_surge;
+  uniform vec2  u_viewport;
+  uniform vec2  u_pointer;
+  uniform vec4  u_pill;
+  uniform vec4  u_pillMeta;
+  uniform vec4  u_menu;
+  uniform vec4  u_menuMeta;
+  uniform vec4  u_aux;
+  uniform vec4  u_auxMeta;
 
   in vec2 v_uv;
   out vec4 fragColor;
@@ -709,20 +717,174 @@
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
   }
 
-  void main() {
-    vec2 centered = v_uv - 0.5;
+  vec3 sampleCosmos(vec2 uv) {
+    vec2 centered = uv - 0.5;
     float distSq = dot(centered, centered);
-
-    vec3 scene = texture(u_nebula, v_uv).rgb + texture(u_scene, v_uv).rgb;
-    vec3 b1    = texture(u_bloom1, v_uv).rgb;
-    vec3 b2    = texture(u_bloom2, v_uv).rgb;
-
+    vec3 sc = texture(u_nebula, uv).rgb + texture(u_scene, uv).rgb;
+    vec3 b1 = texture(u_bloom1, uv).rgb;
+    vec3 b2 = texture(u_bloom2, uv).rgb;
     float surgeBoost = 1.0 + 0.20 * u_surge;
-    vec3 hdr = scene + (b1 * 0.22 + b2 * 0.14) * surgeBoost;
+    vec3 hdr = sc + (b1 * 0.22 + b2 * 0.14) * surgeBoost;
     hdr *= 1.0 - 0.15 * distSq;
-
     vec3 col = aces(hdr * 1.08);
-    col = pow(col, vec3(1.0 / 2.2));
+    return pow(col, vec3(1.0 / 2.2));
+  }
+
+  vec3 sampleFrosted(vec2 uv) {
+    vec2 stepUv = vec2(9.0) / max(u_viewport, vec2(1.0));
+    vec3 neb = (
+      texture(u_nebula, clamp(uv + vec2(stepUv.x, stepUv.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_nebula, clamp(uv + vec2(-stepUv.x, stepUv.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_nebula, clamp(uv + vec2(stepUv.x, -stepUv.y), vec2(0.002), vec2(0.998))).rgb +
+      texture(u_nebula, clamp(uv + vec2(-stepUv.x, -stepUv.y), vec2(0.002), vec2(0.998))).rgb
+    ) * 0.25;
+    vec3 b1 = texture(u_bloom1, uv).rgb;
+    vec3 b2 = texture(u_bloom2, uv).rgb;
+    vec3 hdr = neb * 0.82 + b1 * 0.55 + b2 * 0.45;
+    vec3 col = aces(hdr * 1.08);
+    return pow(col, vec3(1.0 / 2.2));
+  }
+
+  float sdRoundedBox(vec2 p, vec2 b, float r) {
+    float rr = min(r, min(b.x, b.y));
+    vec2 q = abs(p) - b + vec2(rr);
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - rr;
+  }
+
+  float smin(float a, float b, float k) {
+    if (k <= 0.001) return min(a, b);
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+  }
+
+  float evalMainSDF(vec2 px, out float menuW, out float effAlpha) {
+    float pA = u_pillMeta.y;
+    float mA = u_menuMeta.y;
+    float dP = pA > 0.004 ? sdRoundedBox(px - u_pill.xy, u_pill.zw, u_pillMeta.x) : 1e5;
+    float dM = mA > 0.004 ? sdRoundedBox(px - u_menu.xy, u_menu.zw, u_menuMeta.x) : 1e5;
+
+    if (pA > 0.004 && mA > 0.004) {
+      float k = 18.0 * smoothstep(0.12, 0.92, min(pA, mA)) * u_menuMeta.z;
+      float d = smin(dP, dM, k);
+      menuW = clamp(0.5 + 0.5 * (dP - dM) / max(k, 2.0), 0.0, 1.0);
+      effAlpha = mix(pA, mA, menuW);
+      return d;
+    }
+    if (mA > 0.004) {
+      menuW = 1.0;
+      effAlpha = mA;
+      return dM;
+    }
+    menuW = 0.0;
+    effAlpha = pA;
+    return dP;
+  }
+
+  vec3 shadeOpticalGlass(
+    vec3 baseCol, vec2 px, vec2 uv, float d, vec2 grad,
+    vec2 center, float bevelW, float alpha, float menuW, float press
+  ) {
+    if (alpha < 0.004 || d > 18.0) return baseCol;
+
+    vec3 outCol = baseCol;
+    if (d > 0.0) {
+      float shadow = exp(-d * 0.21) * mix(0.20, 0.34, menuW) * alpha;
+      outCol *= 1.0 - shadow;
+      float outerHair = smoothstep(1.15, 0.0, abs(d - 0.55)) * 0.16 * alpha;
+      outCol *= 1.0 - outerHair;
+    }
+
+    float mask = smoothstep(1.15, -0.45, d) * alpha;
+    if (mask <= 0.001) return outCol;
+
+    float edge = clamp(1.0 + d / max(bevelW, 1.0), 0.0, 1.0);
+    float bendPow = mix(pow(edge, 2.15), pow(edge, 2.75), menuW);
+    float refractPx = mix(11.0 + 3.0 * press, 15.5, menuW);
+    vec2 centerPull = (1.0 - menuW) * (px - center) * 0.024;
+    vec2 deltaPx = -grad * refractPx * bendPow - centerPull;
+    vec2 uvShift = (deltaPx * vec2(1.0, -1.0)) / max(u_viewport, vec2(1.0));
+    vec2 dispUv = (-grad * mix(2.1, 1.1, menuW) * pow(edge, 2.5) * vec2(1.0, -1.0)) / max(u_viewport, vec2(1.0));
+
+    vec2 uvG = clamp(uv + uvShift, vec2(0.002), vec2(0.998));
+    vec2 uvR = clamp(uv + uvShift + dispUv, vec2(0.002), vec2(0.998));
+    vec2 uvB = clamp(uv + uvShift - dispUv, vec2(0.002), vec2(0.998));
+
+    vec3 clearCol = vec3(sampleCosmos(uvR).r, sampleCosmos(uvG).g, sampleCosmos(uvB).b);
+    vec3 frostCol = sampleFrosted(uvG);
+
+    float luma = dot(clearCol, vec3(0.2126, 0.7152, 0.0722));
+    clearCol = mix(vec3(luma), clearCol, 1.14);
+
+    vec3 pillBody = mix(clearCol, frostCol, 0.18);
+    vec3 menuBody = mix(frostCol, clearCol, pow(edge, 1.9) * 0.36);
+    vec3 glassCol = mix(pillBody, menuBody, menuW);
+
+    vec3 obsidian = vec3(0.088, 0.072, 0.132);
+    float tintAmt = mix(0.26 + 0.10 * press, 0.78, menuW);
+    glassCol = mix(glassCol, obsidian, tintAmt);
+
+    vec3 n = normalize(vec3(-grad * pow(edge, 1.38) * mix(1.35, 1.05, menuW), 1.0));
+    float fresnel = pow(clamp(1.0 - n.z, 0.0, 1.0), 3.4);
+    float hairline = smoothstep(1.5, 0.0, abs(d + 0.65));
+    float topLip = max(0.0, -grad.y) * smoothstep(2.4, 0.0, abs(d + 0.85));
+
+    vec2 toPtr = u_pointer - px;
+    float ptrDist = length(toPtr);
+    float ptrProx = exp(-ptrDist / mix(165.0, 265.0, menuW));
+    vec2 ptrDir = toPtr / max(ptrDist, 0.001);
+    float cursorRim = pow(max(0.0, dot(grad, ptrDir)), 2.2) * ptrProx;
+    float pressGlow = press * exp(-ptrDist / 76.0) * (1.0 - menuW);
+
+    vec3 sakuraTint = vec3(0.98, 0.64, 0.80);
+    vec3 rimCol = mix(vec3(0.96, 0.94, 1.0), sakuraTint, 0.16);
+    float rimStrength = hairline * (0.14 + 0.22 * cursorRim + 0.15 * topLip) + fresnel * (0.20 + 0.18 * cursorRim);
+    float caustic = max(0.0, grad.y) * pow(edge, 2.2) * mix(0.15, 0.09, menuW);
+
+    glassCol += rimCol * rimStrength;
+    glassCol += sakuraTint * (caustic + 0.12 * pressGlow);
+
+    return mix(outCol, clamp(glassCol, 0.0, 1.0), mask);
+  }
+
+  void main() {
+    vec3 col = sampleCosmos(v_uv);
+
+    float glassVis = 1.0 - smoothstep(0.0, 0.32, u_dive);
+    float anyGlass = (u_pillMeta.y + u_menuMeta.y + u_auxMeta.y) * glassVis;
+    if (anyGlass > 0.002) {
+      vec2 px = vec2(v_uv.x, 1.0 - v_uv.y) * u_viewport;
+
+      if ((u_pillMeta.y + u_menuMeta.y) * glassVis > 0.004) {
+        float menuW = 0.0;
+        float effA = 0.0;
+        float d = evalMainSDF(px, menuW, effA);
+        if (d < 18.0) {
+          float eps = 0.8;
+          float mwTmp = 0.0;
+          float aTmp = 0.0;
+          float gx = evalMainSDF(px + vec2(eps, 0.0), mwTmp, aTmp) - evalMainSDF(px - vec2(eps, 0.0), mwTmp, aTmp);
+          float gy = evalMainSDF(px + vec2(0.0, eps), mwTmp, aTmp) - evalMainSDF(px - vec2(0.0, eps), mwTmp, aTmp);
+          vec2 grad = normalize(vec2(gx, gy) + vec2(1e-5));
+          float pillBevel = min(14.0, min(u_pill.z, u_pill.w) * 0.65);
+          float bevelW = mix(pillBevel, 22.0, menuW);
+          vec2 center = mix(u_pill.xy, u_menu.xy, menuW);
+          col = shadeOpticalGlass(col, px, v_uv, d, grad, center, bevelW, effA * glassVis, menuW, u_pillMeta.z);
+        }
+      }
+
+      if (u_auxMeta.y * glassVis > 0.004) {
+        float dA = sdRoundedBox(px - u_aux.xy, u_aux.zw, u_auxMeta.x);
+        if (dA < 18.0) {
+          float eps = 0.8;
+          float gx = sdRoundedBox(px + vec2(eps, 0.0) - u_aux.xy, u_aux.zw, u_auxMeta.x) - sdRoundedBox(px - vec2(eps, 0.0) - u_aux.xy, u_aux.zw, u_auxMeta.x);
+          float gy = sdRoundedBox(px + vec2(0.0, eps) - u_aux.xy, u_aux.zw, u_auxMeta.x) - sdRoundedBox(px - vec2(0.0, eps) - u_aux.xy, u_aux.zw, u_auxMeta.x);
+          vec2 grad = normalize(vec2(gx, gy) + vec2(1e-5));
+          float auxBevel = min(12.0, min(u_aux.z, u_aux.w) * 0.68);
+          col = shadeOpticalGlass(col, px, v_uv, dA, grad, u_aux.xy, auxBevel, u_auxMeta.y * glassVis, 0.0, u_auxMeta.z);
+        }
+      }
+    }
+
     col = mix(col, u_diveCol, smoothstep(0.38, 0.96, u_dive));
     col += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
 
@@ -1581,9 +1743,30 @@
       this.cursorWorld = [0, 0, 0];
       this.prevCursorWorld = [0, 0, 0];
       this.lastMotePtr = { x: -9999, y: -9999 };
+      this.pointerCssX = window.innerWidth * 0.5;
+      this.pointerCssY = window.innerHeight * 0.5;
       this.cursorStrength = 0;
       this.targetCursorStrength = 0;
       this.lastCam = null;
+
+      // Optical Liquid Glass lens springs (out-of-phase damped harmonic oscillators)
+      const mkSpring = (x) => ({ x, v: 0 });
+      this.glassPill = {
+        cx: mkSpring(0), cy: mkSpring(0), hw: mkSpring(0), hh: mkSpring(0),
+        press: mkSpring(0), pullX: mkSpring(0), pullY: mkSpring(0),
+        tx: 0, ty: 0, thw: 0, thh: 0, tPress: 0, tPullX: 0, tPullY: 0,
+        radius: 22, alpha: 0, tAlpha: 0, initialized: false
+      };
+      this.glassMenu = {
+        cx: 0, cy: 0, hw: 0, hh: 0,
+        radius: 40, alpha: 0, tAlpha: 0, cohesion: 0, tCohesion: 0
+      };
+      this.glassAux = {
+        cx: mkSpring(0), cy: mkSpring(0), hw: mkSpring(0), hh: mkSpring(0),
+        press: mkSpring(0), pullX: mkSpring(0), pullY: mkSpring(0),
+        tx: 0, ty: 0, thw: 0, thh: 0, tPress: 0, tPullX: 0, tPullY: 0,
+        radius: 12, alpha: 0, tAlpha: 0, initialized: false
+      };
 
       this.dragging = false;
       this.dragMoved = 0;
@@ -1737,14 +1920,23 @@
         dir: gl.getUniformLocation(this.blurProg, 'u_dir')
       };
       this.finalLoc = {
-        nebula:  gl.getUniformLocation(this.finalProg, 'u_nebula'),
-        scene:   gl.getUniformLocation(this.finalProg, 'u_scene'),
-        bloom1:  gl.getUniformLocation(this.finalProg, 'u_bloom1'),
-        bloom2:  gl.getUniformLocation(this.finalProg, 'u_bloom2'),
-        dive:    gl.getUniformLocation(this.finalProg, 'u_dive'),
-        diveCol: gl.getUniformLocation(this.finalProg, 'u_diveCol'),
-        surge:   gl.getUniformLocation(this.finalProg, 'u_surge')
+        nebula:   gl.getUniformLocation(this.finalProg, 'u_nebula'),
+        scene:    gl.getUniformLocation(this.finalProg, 'u_scene'),
+        bloom1:   gl.getUniformLocation(this.finalProg, 'u_bloom1'),
+        bloom2:   gl.getUniformLocation(this.finalProg, 'u_bloom2'),
+        dive:     gl.getUniformLocation(this.finalProg, 'u_dive'),
+        diveCol:  gl.getUniformLocation(this.finalProg, 'u_diveCol'),
+        surge:    gl.getUniformLocation(this.finalProg, 'u_surge'),
+        viewport: gl.getUniformLocation(this.finalProg, 'u_viewport'),
+        pointer:  gl.getUniformLocation(this.finalProg, 'u_pointer'),
+        pill:     gl.getUniformLocation(this.finalProg, 'u_pill'),
+        pillMeta: gl.getUniformLocation(this.finalProg, 'u_pillMeta'),
+        menu:     gl.getUniformLocation(this.finalProg, 'u_menu'),
+        menuMeta: gl.getUniformLocation(this.finalProg, 'u_menuMeta'),
+        aux:      gl.getUniformLocation(this.finalProg, 'u_aux'),
+        auxMeta:  gl.getUniformLocation(this.finalProg, 'u_auxMeta')
       };
+      this.syncGlassReadyClass();
     }
 
     rebuildFBOs(w, h) {
@@ -1839,10 +2031,22 @@
     }
 
     renderFallback() {
+      this.syncGlassReadyClass(false);
       this.canvas.style.background =
         'radial-gradient(ellipse 36% 24% at 38% 54%, rgba(255, 224, 198, 0.34), rgba(110, 152, 232, 0.14) 44%, transparent 74%), ' +
         'radial-gradient(ellipse 22% 16% at 66% 36%, rgba(242, 156, 195, 0.28), rgba(162, 118, 220, 0.10) 48%, transparent 76%), ' +
         '#0A0713';
+    }
+
+    isGlassReady() {
+      return !!(this.gl && !this.contextLost && !this.reducedMotion);
+    }
+
+    syncGlassReadyClass(forceState) {
+      const ready = forceState !== undefined ? !!forceState : this.isGlassReady();
+      if (document.body) {
+        document.body.classList.toggle('portal-glass-ready', ready);
+      }
     }
 
     resize() {
@@ -1982,6 +2186,8 @@
 
       let lastMoteTime = 0;
       window.addEventListener('pointermove', (e) => {
+        this.pointerCssX = e.clientX;
+        this.pointerCssY = e.clientY;
         const nx = (e.clientX / window.innerWidth) * 2 - 1;
         const ny = (e.clientY / window.innerHeight) * 2 - 1;
         this.dirty = true;
@@ -2172,6 +2378,109 @@
       this.dirty = true;
     }
 
+    _updateLensTarget(slot, rect, opts) {
+      opts = opts || {};
+      this.dirty = true;
+      if (!rect || opts.visible === false) {
+        slot.tAlpha = 0;
+        slot.tPress = 0;
+        slot.tPullX = 0;
+        slot.tPullY = 0;
+        return;
+      }
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const hw = rect.width * 0.5;
+      const hh = rect.height * 0.5;
+      const emerging = !slot.initialized || slot.alpha < 0.06;
+      slot.tx = cx;
+      slot.ty = cy;
+      slot.thw = hw;
+      slot.thh = hh;
+      if (opts.radius !== undefined) slot.radius = opts.radius;
+      slot.tAlpha = opts.alpha !== undefined ? opts.alpha : 1;
+      if (opts.pressed !== undefined) slot.tPress = opts.pressed ? 1 : 0;
+      if (opts.pullX !== undefined) slot.tPullX = opts.pullX;
+      if (opts.pullY !== undefined) slot.tPullY = opts.pullY;
+
+      if (emerging || this.reducedMotion) {
+        slot.initialized = true;
+        slot.cx.x = cx; slot.cx.v = 0;
+        slot.cy.x = cy; slot.cy.v = 0;
+        slot.hw.x = this.reducedMotion ? hw : hw * 0.93;
+        slot.hw.v = 0;
+        slot.hh.x = this.reducedMotion ? hh : hh * 0.90;
+        slot.hh.v = 0;
+      }
+    }
+
+    setGlassPill(rect, opts) {
+      this._updateLensTarget(this.glassPill, rect, opts);
+    }
+
+    setGlassAux(rect, opts) {
+      this._updateLensTarget(this.glassAux, rect, opts);
+    }
+
+    setGlassMenu(rect, opts) {
+      opts = opts || {};
+      this.dirty = true;
+      if (rect) {
+        this.glassMenu.cx = rect.left + rect.width * 0.5;
+        this.glassMenu.cy = rect.top + rect.height * 0.5;
+        this.glassMenu.hw = rect.width * 0.5;
+        this.glassMenu.hh = rect.height * 0.5;
+      }
+      if (opts.radius !== undefined) this.glassMenu.radius = opts.radius;
+      if (opts.visible !== undefined) {
+        this.glassMenu.tAlpha = opts.visible ? 1 : 0;
+        this.glassMenu.tCohesion = opts.visible ? 1 : 0;
+      }
+    }
+
+    _stepSpring(s, target, omega, zeta, dt) {
+      const f = -omega * omega * (s.x - target) - 2 * zeta * omega * s.v;
+      s.v += f * dt;
+      s.x += s.v * dt;
+      if (Math.abs(s.x - target) < 0.005 && Math.abs(s.v) < 0.005) {
+        s.x = target;
+        s.v = 0;
+        return 0;
+      }
+      return Math.abs(s.x - target) + Math.abs(s.v) * 0.05;
+    }
+
+    stepGlassSprings(dt) {
+      let motion = 0;
+      const stepLens = (slot) => {
+        const aRate = 1 - Math.exp(-dt * (slot.tAlpha > slot.alpha ? 14.0 : 10.5));
+        slot.alpha += (slot.tAlpha - slot.alpha) * aRate;
+        if (Math.abs(slot.tAlpha - slot.alpha) < 0.002) slot.alpha = slot.tAlpha;
+        motion += Math.abs(slot.tAlpha - slot.alpha);
+
+        if (slot.alpha > 0.002 || slot.tAlpha > 0.002) {
+          // Out-of-phase X/Y damped springs (inspired by Liquid Glass HOVER_X / HOVER_Y / PRESS)
+          motion += this._stepSpring(slot.cx, slot.tx, 19.0, 0.62, dt) * 0.01;
+          motion += this._stepSpring(slot.cy, slot.ty, 16.0, 0.58, dt) * 0.01;
+          motion += this._stepSpring(slot.hw, slot.thw, 17.0, 0.44, dt) * 0.01;
+          motion += this._stepSpring(slot.hh, slot.thh, 12.5, 0.36, dt) * 0.01;
+          motion += this._stepSpring(slot.press, slot.tPress, 16.0, 0.60, dt);
+          motion += this._stepSpring(slot.pullX, slot.tPullX, 18.0, 0.56, dt) * 0.05;
+          motion += this._stepSpring(slot.pullY, slot.tPullY, 18.0, 0.56, dt) * 0.05;
+        }
+      };
+
+      stepLens(this.glassPill);
+      stepLens(this.glassAux);
+
+      const mRate = 1 - Math.exp(-dt * (this.glassMenu.tAlpha > this.glassMenu.alpha ? 12.0 : 14.0));
+      this.glassMenu.alpha += (this.glassMenu.tAlpha - this.glassMenu.alpha) * mRate;
+      if (Math.abs(this.glassMenu.tAlpha - this.glassMenu.alpha) < 0.002) this.glassMenu.alpha = this.glassMenu.tAlpha;
+      this.glassMenu.cohesion += (this.glassMenu.tCohesion - this.glassMenu.cohesion) * mRate;
+      motion += Math.abs(this.glassMenu.tAlpha - this.glassMenu.alpha);
+      return motion;
+    }
+
     drawFS() {
       const gl = this.gl;
       gl.bindVertexArray(this.fsVao);
@@ -2263,6 +2572,7 @@
       this.surge          += (this.targetSurge - this.surge) * ease;
       this.dive           += (this.targetDive - this.dive) * (1 - Math.exp(-dt * 6.5));
       this.cursorStrength += (this.targetCursorStrength - this.cursorStrength) * (1 - Math.exp(-dt * 7.5));
+      const glassMotion = this.stepGlassSprings(dt);
 
       // Zero-GPU idle skip when paused/reduced-motion and all camera/UI springs have settled!
       if (!animating && !this.dragging && !this.dirty) {
@@ -2277,7 +2587,8 @@
           Math.abs(this.targetIntentPitch - this.intentPitch) +
           Math.abs(this.targetAccent - this.accent) +
           Math.abs(this.targetDive - this.dive) +
-          Math.abs(this.targetCursorStrength - this.cursorStrength);
+          Math.abs(this.targetCursorStrength - this.cursorStrength) +
+          glassMotion;
         if (delta < 0.0004) return;
       }
       this.dirty = false;
@@ -2456,6 +2767,34 @@
       gl.uniform1f(this.finalLoc.dive, this.dive);
       gl.uniform3f(this.finalLoc.diveCol, this.diveColor[0], this.diveColor[1], this.diveColor[2]);
       gl.uniform1f(this.finalLoc.surge, this.surge);
+
+      const gp = this.glassPill;
+      const gm = this.glassMenu;
+      const ga = this.glassAux;
+      const pStretch = Math.max(-0.08, Math.min(0.08, Math.abs(gp.cx.v) * 0.00008));
+      const pPressScale = 1 - 0.032 * gp.press.x;
+      const aPressScale = 1 - 0.04 * ga.press.x;
+
+      gl.uniform2f(this.finalLoc.viewport, window.innerWidth, window.innerHeight);
+      gl.uniform2f(this.finalLoc.pointer, this.pointerCssX, this.pointerCssY);
+      gl.uniform4f(
+        this.finalLoc.pill,
+        gp.cx.x + gp.pullX.x,
+        gp.cy.x + gp.pullY.x,
+        Math.max(1, gp.hw.x * (1 + pStretch) * pPressScale),
+        Math.max(1, gp.hh.x * (1 - pStretch * 0.55) * pPressScale)
+      );
+      gl.uniform4f(this.finalLoc.pillMeta, gp.radius, gp.alpha, gp.press.x, pStretch);
+      gl.uniform4f(this.finalLoc.menu, gm.cx, gm.cy, Math.max(1, gm.hw), Math.max(1, gm.hh));
+      gl.uniform4f(this.finalLoc.menuMeta, gm.radius, gm.alpha, gm.cohesion, 0);
+      gl.uniform4f(
+        this.finalLoc.aux,
+        ga.cx.x + ga.pullX.x,
+        ga.cy.x + ga.pullY.x,
+        Math.max(1, ga.hw.x * aPressScale),
+        Math.max(1, ga.hh.x * aPressScale)
+      );
+      gl.uniform4f(this.finalLoc.auxMeta, ga.radius, ga.alpha, ga.press.x, 0);
       this.drawFS();
     }
   }
