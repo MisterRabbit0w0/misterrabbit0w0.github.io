@@ -87,6 +87,18 @@
   --code-var: oklch(0.490 0.130 22);
   --code-punct: oklch(0.485 0.014 296);
   --gold: oklch(0.545 0.130 72);
+
+  /* Liquid Glass tactile control tokens (Warm Paper Light: shadow-led, top specular lip, sakura caustic) */
+  --lg-bg: oklch(0.992 0.004 75 / 0.72);
+  --lg-bg-strong: oklch(0.988 0.005 75 / 0.86);
+  --lg-bg-accent: oklch(0.535 0.188 355 / 0.10);
+  --lg-rim: oklch(0.205 0.004 290 / 0.075);
+  --lg-rim-accent: oklch(0.535 0.188 355 / 0.18);
+  --lg-spec-top: oklch(1 0 0 / 0.88);
+  --lg-caustic: oklch(0.535 0.188 355 / 0.10);
+  --lg-glint: oklch(1 0 0 / 0.42);
+  --lg-shadow-sm: 0 2px 6px oklch(0.205 0.010 296 / 0.05), 0 8px 20px oklch(0.205 0.010 296 / 0.06);
+  --lg-shadow-md: 0 8px 20px oklch(0.205 0.012 296 / 0.07), 0 20px 42px oklch(0.205 0.012 296 / 0.08);
 }
 
 [data-color-mode="dark"] {
@@ -116,6 +128,18 @@
   --code-var: oklch(0.805 0.115 26);
   --code-punct: oklch(0.745 0.020 296);
   --gold: oklch(0.815 0.112 72);
+
+  /* Liquid Glass tactile control tokens (Obsidian Night: inner white Fresnel rim + dark outer hairline) */
+  --lg-bg: oklch(0.252 0.026 296 / 0.62);
+  --lg-bg-strong: oklch(0.218 0.025 296 / 0.82);
+  --lg-bg-accent: oklch(0.805 0.118 352 / 0.15);
+  --lg-rim: oklch(1 0 0 / 0.13);
+  --lg-rim-accent: oklch(0.805 0.118 352 / 0.28);
+  --lg-spec-top: oklch(1 0 0 / 0.24);
+  --lg-caustic: oklch(0.805 0.118 352 / 0.16);
+  --lg-glint: oklch(1 0 0 / 0.085);
+  --lg-shadow-sm: 0 0 0 0.5px oklch(0.06 0.015 296 / 0.52), 0 4px 14px oklch(0.06 0.015 296 / 0.30);
+  --lg-shadow-md: 0 0 0 0.5px oklch(0.06 0.015 296 / 0.58), 0 16px 38px oklch(0.06 0.015 296 / 0.44);
 }
 
 /* Smooth cross-document navigation where supported */
@@ -155,6 +179,10 @@ html.theme-switching *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -249,6 +277,56 @@ summary:focus-visible,
   stroke-linejoin: round;
 }
 
+/* ── Liquid Glass Traveling Lens & Tactile Control Primitives ── */
+
+.lg-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--lg-bg);
+  box-shadow:
+    inset 0 1px 0 var(--lg-spec-top),
+    inset 0 -1px 0 var(--lg-caustic),
+    inset 0 0 0 1px var(--lg-rim),
+    var(--lg-shadow-sm);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform-origin: center center;
+  transition: opacity 200ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.lg-lens.is-visible {
+  opacity: 1;
+}
+
+.lg-lens.is-accent {
+  background: var(--lg-bg-accent);
+  box-shadow:
+    inset 0 1px 0 var(--lg-spec-top),
+    inset 0 -1px 0 var(--lg-caustic),
+    inset 0 0 0 1px var(--lg-rim-accent),
+    var(--lg-shadow-sm);
+}
+
+.lg-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(64px circle at var(--lg-mx, 50%) var(--lg-my, 18%), var(--lg-glint), transparent 72%);
+  opacity: var(--lg-glint-op, 0);
+  transition: opacity 200ms ease;
+}
+
+[data-lg-gel="1"] {
+  transition-property: color, background-color, box-shadow, border-color, opacity !important;
+}
+
 /* ── Reading Progress Bar (2px Spica Sakura Accent on Post Pages) ── */
 
 #read-progress {
@@ -323,15 +401,18 @@ summary:focus-visible,
 }
 
 .inner-links {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   min-width: 0;
 }
 
 .inner-link {
+  position: relative;
+  z-index: 1;
   padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-sm);
+  border-radius: 999px;
   font-family: var(--font-medium);
   font-weight: 500;
   font-size: 14px;
@@ -350,22 +431,61 @@ summary:focus-visible,
   background: var(--surface-subtle);
 }
 
+.inner-links[data-lg-lens-ready="1"] .inner-link:hover,
+.inner-links[data-lg-lens-ready="1"] .inner-link.is-current {
+  background: transparent;
+}
+
 .inner-theme-btn {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
   margin-left: var(--sp-2);
-  border-radius: var(--r-sm);
+  border-radius: 999px;
   color: var(--ink-muted);
   flex-shrink: 0;
-  transition: color 180ms ease, background-color 180ms ease, transform 360ms var(--spring);
+  overflow: hidden;
+  transition: color 180ms ease, background-color 180ms ease, box-shadow 220ms ease, transform 360ms var(--spring);
 }
 
-.inner-theme-btn:hover {
+.inner-theme-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(38px circle at var(--lg-mx, 50%) var(--lg-my, 20%), var(--lg-glint), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.inner-theme-btn:hover,
+.inner-theme-btn:focus-visible {
   color: var(--accent);
-  background: var(--surface-hover);
+  background: var(--lg-bg);
+  box-shadow:
+    inset 0 1px 0 var(--lg-spec-top),
+    inset 0 -1px 0 var(--lg-caustic),
+    inset 0 0 0 1px var(--lg-rim),
+    var(--lg-shadow-sm);
+}
+
+.inner-theme-btn:hover::before {
+  opacity: 1;
+}
+
+.inner-theme-btn .ic {
+  position: relative;
+  z-index: 1;
+  transition: transform 420ms var(--spring);
+}
+
+.inner-theme-btn:hover .ic {
+  transform: rotate(18deg) scale(1.04);
 }
 
 .inner-theme-btn:active {
@@ -465,20 +585,30 @@ summary:focus-visible,
 .img-lightbox-actions {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-1);
+  gap: 2px;
   margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: oklch(0.215 0.026 296 / 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.22),
+    inset 0 -1px 0 oklch(0.805 0.118 352 / 0.14),
+    inset 0 0 0 1px oklch(1 0 0 / 0.12),
+    0 10px 28px oklch(0.05 0.015 296 / 0.44);
 }
 
 .img-lightbox-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-sm);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
   color: var(--portal-ink-soft);
   font-size: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 160ms ease, background-color 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease, transform 320ms var(--spring);
 }
 
 .img-lightbox-btn[hidden] {
@@ -489,6 +619,10 @@ summary:focus-visible,
 .img-lightbox-btn:focus-visible {
   color: var(--portal-ink);
   background: var(--portal-hover);
+}
+
+.img-lightbox-btn:active {
+  transform: scale(0.92);
 }
 
 .img-lightbox-img {
@@ -592,6 +726,7 @@ summary:focus-visible,
   .post-footer-nav,
   .post-toc-aside,
   .toc-floating,
+  .lg-lens,
   .code-copy-btn,
   .img-lightbox {
     display: none !important;

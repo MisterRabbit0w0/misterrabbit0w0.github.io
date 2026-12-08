@@ -64,10 +64,14 @@
     <% } %>
   </div>
 
-  <label class="search-inline">
-    <%- partial('_partial/icon', { name: 'search' }) %>
-    <input type="search" id="writing-search" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
-  </label>
+  <div class="search-pill" id="writing-search-wrap">
+    <label class="search-inline" for="writing-search">
+      <%- partial('_partial/icon', { name: 'search' }) %>
+      <input type="search" id="writing-search" placeholder="搜索文章…" autocomplete="off" aria-label="搜索文章">
+      <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+    </label>
+    <button type="button" class="search-clear-drop" id="writing-search-clear" aria-label="清空搜索" title="清空搜索" tabindex="-1">&times;</button>
+  </div>
 </div>
 
 <div class="writing-years" id="writing-list">
