@@ -1748,7 +1748,19 @@
       this.targetCursorStrength = 0;
       this.lastCam = null;
 
-      // Optical Liquid Glass lens springs (out-of-phase damped harmonic oscillators)
+      // Optical Liquid Glass lens springs (shared window.SPICA_MOTION physics table)
+      const M = window.SPICA_MOTION || {
+        travel: { omega: 19.0, zeta: 0.62 },
+        hoverX: { omega: 18.0, zeta: 0.46 },
+        hoverY: { omega: 13.5, zeta: 0.40 },
+        press:  { omega: 18.0, zeta: 0.54 },
+        pull:   { omega: 18.0, zeta: 0.52 },
+        menu:   { omega: 19.0, zeta: 0.66 },
+        pxEps: 0.15, pxVelEps: 0.50,
+        unitEps: 0.002, unitVelEps: 0.008,
+        pressSquish: 0.065
+      };
+      this.motion = M;
       const mkSpring = (x) => ({ x, v: 0 });
       this.glassPill = {
         cx: mkSpring(0), cy: mkSpring(0), hw: mkSpring(0), hh: mkSpring(0),
@@ -1757,14 +1769,17 @@
         radius: 22, alpha: 0, tAlpha: 0, initialized: false
       };
       this.glassMenu = {
+        baseCx: 0, baseCy: 0, baseHw: 0, baseHh: 0,
         cx: 0, cy: 0, hw: 0, hh: 0,
-        radius: 40, alpha: 0, tAlpha: 0, cohesion: 0, tCohesion: 0
+        prog: mkSpring(0), tProg: 0,
+        radius: 40, alpha: 0, cohesion: 0,
+        onSync: null
       };
       this.glassAux = {
         cx: mkSpring(0), cy: mkSpring(0), hw: mkSpring(0), hh: mkSpring(0),
         press: mkSpring(0), pullX: mkSpring(0), pullY: mkSpring(0),
         tx: 0, ty: 0, thw: 0, thh: 0, tPress: 0, tPullX: 0, tPullY: 0,
-        radius: 12, alpha: 0, tAlpha: 0, initialized: false
+        radius: 20, alpha: 0, tAlpha: 0, initialized: false
       };
 
       this.dragging = false;
@@ -2045,6 +2060,9 @@
       const ready = forceState !== undefined ? !!forceState : this.isGlassReady();
       if (document.body) {
         document.body.classList.toggle('portal-glass-ready', ready);
+      }
+      if (!ready && this.glassMenu && typeof this.glassMenu.onSync === 'function') {
+        this.glassMenu.onSync(null);
       }
     }
 
@@ -2424,24 +2442,50 @@
     setGlassMenu(rect, opts) {
       opts = opts || {};
       this.dirty = true;
+      const gm = this.glassMenu;
       if (rect) {
-        this.glassMenu.cx = rect.left + rect.width * 0.5;
-        this.glassMenu.cy = rect.top + rect.height * 0.5;
-        this.glassMenu.hw = rect.width * 0.5;
-        this.glassMenu.hh = rect.height * 0.5;
+        gm.baseCx = rect.left + rect.width * 0.5;
+        gm.baseCy = rect.top + rect.height * 0.5;
+        gm.baseHw = rect.width * 0.5;
+        gm.baseHh = rect.height * 0.5;
       }
-      if (opts.radius !== undefined) this.glassMenu.radius = opts.radius;
+      if (opts.radius !== undefined) gm.radius = opts.radius;
+      if (typeof opts.onSync === 'function') gm.onSync = opts.onSync;
       if (opts.visible !== undefined) {
-        this.glassMenu.tAlpha = opts.visible ? 1 : 0;
-        this.glassMenu.tCohesion = opts.visible ? 1 : 0;
+        gm.tProg = opts.visible ? 1 : 0;
+        if (this.reducedMotion) {
+          gm.prog.x = gm.tProg;
+          gm.prog.v = 0;
+        }
+      }
+      this._syncMenuGeometry();
+    }
+
+    _syncMenuGeometry() {
+      const gm = this.glassMenu;
+      const p = gm.prog.x;
+      const alpha = Math.max(0, Math.min(1, p));
+      const scale = 0.96 + 0.04 * p;
+      const ty = (1 - p) * 10;
+      const hw = gm.baseHw * scale;
+      const hh = gm.baseHh * scale;
+      const baseBottom = gm.baseCy + gm.baseHh;
+      gm.cx = gm.baseCx;
+      gm.cy = (baseBottom + ty) - hh;
+      gm.hw = hw;
+      gm.hh = hh;
+      gm.alpha = alpha;
+      gm.cohesion = alpha;
+      if (typeof gm.onSync === 'function' && this.isGlassReady()) {
+        gm.onSync(alpha, scale, ty, gm.tProg > 0.5 || alpha > 0.002);
       }
     }
 
-    _stepSpring(s, target, omega, zeta, dt) {
-      const f = -omega * omega * (s.x - target) - 2 * zeta * omega * s.v;
+    _stepSpring(s, target, spec, dt, eps, velEps) {
+      const f = -spec.omega * spec.omega * (s.x - target) - 2 * spec.zeta * spec.omega * s.v;
       s.v += f * dt;
       s.x += s.v * dt;
-      if (Math.abs(s.x - target) < 0.005 && Math.abs(s.v) < 0.005) {
+      if (Math.abs(s.x - target) < eps && Math.abs(s.v) < velEps) {
         s.x = target;
         s.v = 0;
         return 0;
@@ -2450,33 +2494,34 @@
     }
 
     stepGlassSprings(dt) {
+      const M = this.motion;
       let motion = 0;
       const stepLens = (slot) => {
-        const aRate = 1 - Math.exp(-dt * (slot.tAlpha > slot.alpha ? 14.0 : 10.5));
+        const aRate = 1 - Math.exp(-dt * (slot.tAlpha > slot.alpha ? 14.0 : 12.0));
         slot.alpha += (slot.tAlpha - slot.alpha) * aRate;
-        if (Math.abs(slot.tAlpha - slot.alpha) < 0.002) slot.alpha = slot.tAlpha;
+        if (Math.abs(slot.tAlpha - slot.alpha) < M.unitEps) slot.alpha = slot.tAlpha;
         motion += Math.abs(slot.tAlpha - slot.alpha);
 
-        if (slot.alpha > 0.002 || slot.tAlpha > 0.002) {
-          // Out-of-phase X/Y damped springs (inspired by Liquid Glass HOVER_X / HOVER_Y / PRESS)
-          motion += this._stepSpring(slot.cx, slot.tx, 19.0, 0.62, dt) * 0.01;
-          motion += this._stepSpring(slot.cy, slot.ty, 16.0, 0.58, dt) * 0.01;
-          motion += this._stepSpring(slot.hw, slot.thw, 17.0, 0.44, dt) * 0.01;
-          motion += this._stepSpring(slot.hh, slot.thh, 12.5, 0.36, dt) * 0.01;
-          motion += this._stepSpring(slot.press, slot.tPress, 16.0, 0.60, dt);
-          motion += this._stepSpring(slot.pullX, slot.tPullX, 18.0, 0.56, dt) * 0.05;
-          motion += this._stepSpring(slot.pullY, slot.tPullY, 18.0, 0.56, dt) * 0.05;
+        if (slot.alpha > M.unitEps || slot.tAlpha > M.unitEps) {
+          motion += this._stepSpring(slot.cx, slot.tx, M.travel, dt, M.pxEps, M.pxVelEps) * 0.01;
+          motion += this._stepSpring(slot.cy, slot.ty, M.travel, dt, M.pxEps, M.pxVelEps) * 0.01;
+          motion += this._stepSpring(slot.hw, slot.thw, M.hoverX, dt, M.pxEps, M.pxVelEps) * 0.01;
+          motion += this._stepSpring(slot.hh, slot.thh, M.hoverY, dt, M.pxEps, M.pxVelEps) * 0.01;
+          motion += this._stepSpring(slot.press, slot.tPress, M.press, dt, M.unitEps, M.unitVelEps);
+          motion += this._stepSpring(slot.pullX, slot.tPullX, M.pull, dt, M.pxEps, M.pxVelEps) * 0.05;
+          motion += this._stepSpring(slot.pullY, slot.tPullY, M.pull, dt, M.pxEps, M.pxVelEps) * 0.05;
         }
       };
 
       stepLens(this.glassPill);
       stepLens(this.glassAux);
 
-      const mRate = 1 - Math.exp(-dt * (this.glassMenu.tAlpha > this.glassMenu.alpha ? 12.0 : 14.0));
-      this.glassMenu.alpha += (this.glassMenu.tAlpha - this.glassMenu.alpha) * mRate;
-      if (Math.abs(this.glassMenu.tAlpha - this.glassMenu.alpha) < 0.002) this.glassMenu.alpha = this.glassMenu.tAlpha;
-      this.glassMenu.cohesion += (this.glassMenu.tCohesion - this.glassMenu.cohesion) * mRate;
-      motion += Math.abs(this.glassMenu.tAlpha - this.glassMenu.alpha);
+      const gm = this.glassMenu;
+      const menuMove = this._stepSpring(gm.prog, gm.tProg, M.menu, dt, M.unitEps, M.unitVelEps);
+      if (menuMove > 0 || gm.alpha > 0 || gm.tProg > 0) {
+        this._syncMenuGeometry();
+      }
+      motion += menuMove;
       return motion;
     }
 
@@ -2770,9 +2815,10 @@
       const gp = this.glassPill;
       const gm = this.glassMenu;
       const ga = this.glassAux;
-      const pStretch = Math.max(-0.08, Math.min(0.08, Math.abs(gp.cx.v) * 0.00008));
-      const pPressScale = 1 - 0.032 * gp.press.x;
-      const aPressScale = 1 - 0.04 * ga.press.x;
+      const squish = this.motion.pressSquish;
+      const pStretch = Math.max(-0.09, Math.min(0.09, Math.abs(gp.cx.v) * 0.00009));
+      const pPressScale = 1 - squish * gp.press.x;
+      const aPressScale = 1 - squish * ga.press.x;
 
       gl.uniform2f(this.finalLoc.viewport, window.innerWidth, window.innerHeight);
       gl.uniform2f(this.finalLoc.pointer, this.pointerCssX, this.pointerCssY);

@@ -245,6 +245,7 @@ test('OKLCH color system passes WCAG 2.2 AA and APCA contrast thresholds in Ligh
     ['accent on surface', '--accent', '--surface', 4.5, 60],
     ['accent on surface-subtle', '--accent', '--surface-subtle', 4.5, 60],
     ['accent on accent-soft', '--accent', ['--surface', '--accent-soft'], 4.5, 60],
+    ['accent-hover on lg-bg-accent-hover (glass hover)', '--accent-hover', ['--surface', '--lg-bg-accent-hover'], 4.5, 60],
     ['on-accent on accent (hover button)', '--on-accent', '--accent', 4.5, 60],
     ['code-fg on code-bg', '--code-fg', '--code-bg', 4.5, 75],
     ['code-comment on code-bg', '--code-comment', '--code-bg', 4.5, 45],
@@ -266,4 +267,69 @@ test('OKLCH color system passes WCAG 2.2 AA and APCA contrast thresholds in Ligh
     ['portal-accent on portal-surface', '--portal-accent', ['--portal-bg', '--portal-surface'], 4.5, 60],
     ['portal-accent on portal-accent-soft', '--portal-accent', ['--portal-bg', '--portal-surface', '--portal-accent-soft'], 4.5, 60]
   ]);
+});
+
+test('motion and Liquid Glass grammar stay unified across CSS, JS, and WebGL2', () => {
+  const sharedCss = readFileSync(SHARED_CSS, 'utf8');
+  const pageCss = readFileSync(join(ROOT, 'themes/spica/source/css/page.css'), 'utf8');
+  const sharedJs = readFileSync(join(ROOT, 'themes/spica/source/js/shared.js'), 'utf8');
+  const cosmosJs = readFileSync(join(ROOT, 'themes/spica/source/js/spica-cosmos.js'), 'utf8');
+
+  // Strip comments and top-level token blocks (:root, [data-color-mode="dark"], @supports linear())
+  const stripTokens = (css) => css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@supports\s*\([^)]*linear[^)]*\)\s*\{[\s\S]*?\}\s*\}/g, '')
+    .replace(/:root\s*\{[\s\S]*?\}/g, '')
+    .replace(/\[data-color-mode="dark"\]\s*\{[\s\S]*?\}/g, '');
+
+  for (const [name, raw] of [['shared.css', sharedCss], ['page.css', pageCss]]) {
+    const body = stripTokens(raw);
+    assert.equal((body.match(/cubic-bezier\(/g) || []).length, 0, `${name}: raw cubic-bezier() outside :root tokens`);
+    assert.equal((body.match(/backdrop-filter\s*:\s*blur\(/g) || []).length, 0, `${name}: raw backdrop-filter blur() outside :root tokens`);
+    assert.equal((body.match(/inset 0 1px 0 var\(--lg-spec-top\)/g) || []).length, 0, `${name}: inline duplicated glass box-shadow outside :root tokens`);
+    // Ensure transition/animation timing keywords use var(--ease-*) rather than bare ease/ease-out
+    for (const m of body.matchAll(/(?:transition|animation)\s*:\s*([^;]+);/g)) {
+      const cleaned = m[1].replace(/var\(--[^)]+\)/g, '');
+      assert.doesNotMatch(cleaned, /\b(?:ease|ease-in|ease-out|ease-in-out)\b/, `${name}: bare timing keyword in "${m[0]}"`);
+    }
+  }
+
+  // Shared spring physics table & bidirectional overlays (zero hard-cut drawer/lightbox close)
+  assert.match(sharedJs, /window\.SPICA_MOTION\s*=\s*SPICA_MOTION/);
+  assert.match(cosmosJs, /window\.SPICA_MOTION/);
+  assert.doesNotMatch(sharedJs, /\bdrawer\.hidden\s*=/, 'TOC drawer must use bidirectional .is-open + inert, not hidden hard-cut');
+  assert.doesNotMatch(sharedJs, /\blb\.hidden\s*=/, 'Lightbox must use bidirectional .is-open + inert, not hidden hard-cut');
+
+  const gitHtml = readFileSync(join(PUBLIC, '2026/06/27/2026-06-27-elegant-git-guideline/index.html'), 'utf8');
+  assert.match(gitHtml, /id="toc-drawer"[^>]*aria-hidden="true"[^>]*inert/);
+
+  // Verify SPICA_MOTION springs mathematically converge to Idle-Zero within 600ms even after mid-flight reversal
+  const motionMatch = sharedJs.match(/var SPICA_MOTION = Object\.freeze\((\{[\s\S]*?\})\);/);
+  assert.ok(motionMatch, 'Expected SPICA_MOTION definition in shared.js');
+  const M = Function('"use strict"; return (' + motionMatch[1] + ');')();
+  function simulateSettleMs(spec, dist, eps, velEps) {
+    const s = { x: 0, v: 0 };
+    const dt = 1 / 60;
+    let target = dist;
+    let t = 0;
+    // Trigger rapid mid-flight reversal at 90ms
+    for (let i = 0; i < 120; i++) {
+      if (i === 5) target = 0;
+      if (i === 10) target = dist;
+      const f = -spec.omega * spec.omega * (s.x - target) - 2 * spec.zeta * spec.omega * s.v;
+      s.v += f * dt;
+      s.x += s.v * dt;
+      t += dt * 1000;
+      if (i > 12 && Math.abs(s.x - target) < eps && Math.abs(s.v) < velEps) {
+        return t - 10 * dt * 1000;
+      }
+    }
+    return Infinity;
+  }
+  const travelMs = simulateSettleMs(M.travel, 300, M.pxEps, M.pxVelEps);
+  const menuMs = simulateSettleMs(M.menu, 1, M.unitEps, M.unitVelEps);
+  const hoverYMs = simulateSettleMs(M.hoverY, 1, M.unitEps, M.unitVelEps);
+  assert.ok(travelMs <= 600, `travel spring settled too slowly (${travelMs.toFixed(1)}ms > 600ms)`);
+  assert.ok(menuMs <= 600, `menu spring settled too slowly (${menuMs.toFixed(1)}ms > 600ms)`);
+  assert.ok(hoverYMs <= 1200, `hoverY spring failed to settle (${hoverYMs})`);
 });
