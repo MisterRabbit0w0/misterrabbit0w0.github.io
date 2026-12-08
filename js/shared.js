@@ -18,6 +18,24 @@
   var activePortalEngine = null;
   var systemDarkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+  /* ── Single Canonical Physics Grammar (shared by DOM lenses, tactile gel, CSS linear(), and WebGL2) ── */
+  var SPICA_MOTION = Object.freeze({
+    travel: { omega: 19.0, zeta: 0.62 },
+    hoverX: { omega: 18.0, zeta: 0.46 },
+    hoverY: { omega: 13.5, zeta: 0.40 },
+    press:  { omega: 18.0, zeta: 0.54 },
+    pull:   { omega: 18.0, zeta: 0.52 },
+    menu:   { omega: 19.0, zeta: 0.66 },
+    pxEps: 0.15,
+    pxVelEps: 0.50,
+    unitEps: 0.002,
+    unitVelEps: 0.008,
+    hoverSwellX: 0.034,
+    hoverSwellY: 0.038,
+    pressSquish: 0.065
+  });
+  window.SPICA_MOTION = SPICA_MOTION;
+
   var SVG_ICONS = {
     pause: '<svg viewBox="0 0 24 24"><path d="M9 6.5v11"/><path d="M15 6.5v11"/></svg>',
     play:  '<svg viewBox="0 0 24 24"><path d="M8.5 6.5 18 12l-9.5 5.5Z"/></svg>',
@@ -761,24 +779,45 @@
     var activeAuxEl = null;
     var pressedAuxEl = null;
     var auxPressOrigin = null;
-    var menuSyncRaf = 0;
+
+    function measureRestMenuRect() {
+      if (!menuEl || !dockWrap) return null;
+      var wr = dockWrap.getBoundingClientRect();
+      var cs = window.getComputedStyle(menuEl);
+      var w = menuEl.offsetWidth;
+      var h = menuEl.offsetHeight;
+      if (!w || !h) return null;
+      var bottomVal = parseFloat(cs.bottom);
+      if (isNaN(bottomVal)) bottomVal = wr.height + 16;
+      var leftVal = parseFloat(cs.left);
+      var cx = wr.left + (isNaN(leftVal) ? wr.width * 0.5 : leftVal);
+      var bottomY = wr.bottom - bottomVal;
+      return { left: cx - w * 0.5, top: bottomY - h, width: w, height: h };
+    }
+
+    function applyPortalMenuFrame(alpha, scale, ty, active) {
+      if (!menuEl) return;
+      if (alpha === null) {
+        menuEl.style.opacity = '';
+        menuEl.style.transform = '';
+        menuEl.style.visibility = '';
+        menuEl.style.pointerEvents = '';
+        return;
+      }
+      menuEl.style.opacity = alpha.toFixed(4);
+      menuEl.style.transform =
+        'translateX(-50%) translateY(' + ty.toFixed(2) + 'px) scale(' + scale.toFixed(4) + ')';
+      menuEl.style.visibility = active ? 'visible' : 'hidden';
+      menuEl.style.pointerEvents = menuOpen ? 'auto' : 'none';
+    }
 
     function syncMenuGlass(open) {
       if (!menuEl || typeof engine.setGlassMenu !== 'function') return;
-      if (menuSyncRaf) {
-        cancelAnimationFrame(menuSyncRaf);
-        menuSyncRaf = 0;
-      }
-      var endAt = performance.now() + 480;
-      function tick(now) {
-        engine.setGlassMenu(menuEl.getBoundingClientRect(), { visible: open, radius: 40 });
-        if (now < endAt) {
-          menuSyncRaf = requestAnimationFrame(tick);
-        } else {
-          menuSyncRaf = 0;
-        }
-      }
-      tick(performance.now());
+      engine.setGlassMenu(measureRestMenuRect(), {
+        visible: open,
+        radius: 40,
+        onSync: applyPortalMenuFrame
+      });
     }
 
     function movePillTo(el, opts) {
@@ -1237,7 +1276,7 @@
     window.addEventListener('resize', function () {
       if (activePillEl) movePillTo(activePillEl);
       if (menuOpen && menuEl && typeof engine.setGlassMenu === 'function') {
-        engine.setGlassMenu(menuEl.getBoundingClientRect(), { visible: true, radius: 40 });
+        engine.setGlassMenu(measureRestMenuRect(), { radius: 40, onSync: applyPortalMenuFrame });
       }
       if (activeAuxEl) setAuxGlass(activeAuxEl);
     }, { passive: true });
@@ -1339,6 +1378,7 @@
         if (!lbl) return;
         lbl.textContent = ok ? '已复制' : '失败';
         btn.classList.toggle('copied', ok);
+        if (ok && typeof btn._spicaPulse === 'function') btn._spicaPulse();
         setTimeout(function () {
           lbl.textContent = '复制';
           btn.classList.remove('copied');
@@ -1464,7 +1504,8 @@
     lb.setAttribute('role', 'dialog');
     lb.setAttribute('aria-modal', 'true');
     lb.setAttribute('aria-label', '图片预览');
-    lb.hidden = true;
+    lb.setAttribute('aria-hidden', 'true');
+    if ('inert' in lb) lb.inert = true;
     lb.innerHTML =
       '<div class="img-lightbox-backdrop" aria-hidden="true"></div>' +
       '<figure class="img-lightbox-panel">' +
@@ -1491,6 +1532,7 @@
     var activeIndex = -1;
     var triggerEl = null;
     var touchStartX = null;
+    var lbOpen = false;
 
     function showAt(idx) {
       if (!targets.length) return;
@@ -1512,16 +1554,21 @@
     function openAt(idx, opener) {
       triggerEl = opener || document.activeElement;
       showAt(idx);
-      lb.hidden = false;
+      lbOpen = true;
+      lb.classList.add('is-open');
+      lb.setAttribute('aria-hidden', 'false');
+      if ('inert' in lb) lb.inert = false;
       document.body.classList.add('lightbox-open');
       closeBtn.focus();
     }
 
     function close() {
-      if (lb.hidden) return;
-      lb.hidden = true;
+      if (!lbOpen) return;
+      lbOpen = false;
+      lb.classList.remove('is-open');
+      lb.setAttribute('aria-hidden', 'true');
+      if ('inert' in lb) lb.inert = true;
       document.body.classList.remove('lightbox-open');
-      imgEl.removeAttribute('src');
       if (triggerEl && typeof triggerEl.focus === 'function') {
         triggerEl.focus();
       }
@@ -1544,7 +1591,7 @@
     }, { passive: true });
 
     document.addEventListener('keydown', function (e) {
-      if (lb.hidden) return;
+      if (!lbOpen) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
@@ -1676,12 +1723,19 @@
       }
     }
 
-    // Floating TOC Drawer (<1240px)
+    // Floating TOC Drawer (<1240px, bidirectional state-class transition + inert)
     if (fab && drawer) {
+      var drawerOpen = false;
+      drawer.setAttribute('aria-hidden', 'true');
+      if ('inert' in drawer) drawer.inert = true;
+
       function setDrawerOpen(open, restoreFocus) {
-        drawer.hidden = !open;
-        fab.setAttribute('aria-expanded', String(open));
-        if (open) {
+        drawerOpen = !!open;
+        drawer.classList.toggle('is-open', drawerOpen);
+        drawer.setAttribute('aria-hidden', String(!drawerOpen));
+        if ('inert' in drawer) drawer.inert = !drawerOpen;
+        fab.setAttribute('aria-expanded', String(drawerOpen));
+        if (drawerOpen) {
           var activeItem = drawer.querySelector('.toc-item.active') || drawer.querySelector('.toc-item');
           var list = drawer.querySelector('.toc-drawer-list');
           if (activeItem) {
@@ -1696,7 +1750,7 @@
       }
 
       fab.addEventListener('click', function () {
-        setDrawerOpen(drawer.hidden, false);
+        setDrawerOpen(!drawerOpen, false);
       });
       if (drawerClose) {
         drawerClose.addEventListener('click', function () { setDrawerOpen(false, true); });
@@ -1705,12 +1759,12 @@
         link.addEventListener('click', function () { setDrawerOpen(false, false); });
       });
       document.addEventListener('click', function (e) {
-        if (!drawer.hidden && tocFloating && !tocFloating.contains(e.target)) {
+        if (drawerOpen && tocFloating && !tocFloating.contains(e.target)) {
           setDrawerOpen(false, false);
         }
       });
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !drawer.hidden) {
+        if (e.key === 'Escape' && drawerOpen) {
           e.preventDefault();
           setDrawerOpen(false, true);
         }
@@ -1916,12 +1970,12 @@
     });
   }
 
-  /* ── Liquid Glass Damped Spring Physics & Traveling Capsule Lens (Idle-Zero) ── */
-  function stepDampedSpring(s, target, omega, zeta, dt) {
-    var f = -omega * omega * (s.x - target) - 2 * zeta * omega * s.v;
+  /* ── Liquid Glass Damped Spring Physics & Traveling Capsule Lens (Strict Idle-Zero) ── */
+  function stepDampedSpring(s, target, spec, dt, eps, velEps) {
+    var f = -spec.omega * spec.omega * (s.x - target) - 2 * spec.zeta * spec.omega * s.v;
     s.v += f * dt;
     s.x += s.v * dt;
-    if (Math.abs(s.x - target) < 0.004 && Math.abs(s.v) < 0.004) {
+    if (Math.abs(s.x - target) < eps && Math.abs(s.v) < velEps) {
       s.x = target;
       s.v = 0;
       return false;
@@ -1975,14 +2029,14 @@
       var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
-      // Swift Liquid Glass travel with subtle out-of-phase width/height settle
-      var mx = stepDampedSpring(sx, tx, 21.0, 0.66, dt);
-      var my = stepDampedSpring(sy, ty, 21.0, 0.66, dt);
-      var mw = stepDampedSpring(sw, tw, 18.5, 0.56, dt);
-      var mh = stepDampedSpring(sh, th, 15.0, 0.48, dt);
+      // Shared SPICA_MOTION jelly-geek physics (same travel + out-of-phase width/height as Portal WebGL2)
+      var mx = stepDampedSpring(sx, tx, SPICA_MOTION.travel, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
+      var my = stepDampedSpring(sy, ty, SPICA_MOTION.travel, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
+      var mw = stepDampedSpring(sw, tw, SPICA_MOTION.hoverX, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
+      var mh = stepDampedSpring(sh, th, SPICA_MOTION.hoverY, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
 
       var speed = Math.abs(sx.v);
-      var stretchX = 1 + Math.min(0.068, speed * 0.00014);
+      var stretchX = 1 + Math.min(0.09, speed * 0.00016);
       var stretchY = 1 / Math.sqrt(stretchX);
       applyLensDom(stretchX, stretchY);
 
@@ -2089,11 +2143,21 @@
   }
 
   function initTactileGelControls() {
+    var clearDrop = document.getElementById('writing-search-clear');
+    if (clearDrop) {
+      clearDrop.addEventListener('pointermove', function (e) {
+        var r = clearDrop.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        clearDrop.style.setProperty('--lg-mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+        clearDrop.style.setProperty('--lg-my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+      }, { passive: true });
+    }
+
     if (motionReduced()) return;
     var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     var els = Array.from(document.querySelectorAll(
-      '#inner-theme-toggle, #toc-fab, .action-link, .code-copy-btn, .taxonomy-item'
+      '#inner-theme-toggle, #toc-fab, .action-link, .code-copy-btn, .taxonomy-item, .page-btn:not(.is-disabled), .toc-drawer-close, .img-lightbox-btn'
     ));
     if (!els.length) return;
 
@@ -2107,16 +2171,16 @@
       lastTime = now;
 
       activeStates.forEach(function (st) {
-        // Out-of-phase Liquid Glass springs (HOVER_X vs HOVER_Y + PRESS + pull)
-        var a = stepDampedSpring(st.hx, st.thx, 18.0, 0.44, dt);
-        var b = stepDampedSpring(st.hy, st.thy, 13.0, 0.38, dt);
-        var c = stepDampedSpring(st.pr, st.tpr, 17.0, 0.58, dt);
-        var d = stepDampedSpring(st.px, st.tpx, 19.0, 0.56, dt);
-        var e = stepDampedSpring(st.py, st.tpy, 19.0, 0.56, dt);
+        // Unified SPICA_MOTION jelly-geek springs (out-of-phase hover X/Y + press + pull)
+        var a = stepDampedSpring(st.hx, st.thx, SPICA_MOTION.hoverX, dt, SPICA_MOTION.unitEps, SPICA_MOTION.unitVelEps);
+        var b = stepDampedSpring(st.hy, st.thy, SPICA_MOTION.hoverY, dt, SPICA_MOTION.unitEps, SPICA_MOTION.unitVelEps);
+        var c = stepDampedSpring(st.pr, st.tpr, SPICA_MOTION.press, dt, SPICA_MOTION.unitEps, SPICA_MOTION.unitVelEps);
+        var d = stepDampedSpring(st.px, st.tpx, SPICA_MOTION.pull, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
+        var e = stepDampedSpring(st.py, st.tpy, SPICA_MOTION.pull, dt, SPICA_MOTION.pxEps, SPICA_MOTION.pxVelEps);
 
-        var pressScale = 1 - 0.055 * st.pr.x;
-        var sx = (1 + 0.022 * st.hx.x) * pressScale;
-        var sy = (1 + 0.026 * st.hy.x) * pressScale;
+        var pressScale = 1 - SPICA_MOTION.pressSquish * st.pr.x;
+        var sx = (1 + SPICA_MOTION.hoverSwellX * st.hx.x) * pressScale;
+        var sy = (1 + SPICA_MOTION.hoverSwellY * st.hy.x) * pressScale;
         var tx = st.px.x;
         var ty = st.py.x;
 
@@ -2171,6 +2235,11 @@
         thx: 0, thy: 0, tpr: 0, tpx: 0, tpy: 0,
         down: false, ox: 0, oy: 0
       };
+      el._spicaPulse = function () {
+        st.hx.v += 9.5;
+        st.hy.v -= 7.0;
+        wake(st);
+      };
 
       if (finePointer) {
         el.addEventListener('pointerenter', function () {
@@ -2185,8 +2254,8 @@
             el.style.setProperty('--lg-my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
           }
           if (st.down) {
-            st.tpx = Math.tanh((e.clientX - st.ox) / 26) * 2.8;
-            st.tpy = Math.tanh((e.clientY - st.oy) / 26) * 2.4;
+            st.tpx = Math.tanh((e.clientX - st.ox) / 24) * 3.5;
+            st.tpy = Math.tanh((e.clientY - st.oy) / 24) * 3.0;
             wake(st);
           }
         }, { passive: true });

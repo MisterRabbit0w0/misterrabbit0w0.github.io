@@ -20,7 +20,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/index.html</loc>
+    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
     
     <lastmod>2026-12-08</lastmod>
     
@@ -29,7 +29,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/index.html</loc>
     
     <lastmod>2026-12-08</lastmod>
     
@@ -106,6 +106,27 @@
   </url>
   
   <url>
+    <loc>https://misterrabbit0w0.github.io/tags/git/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/tags/workflow/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/tags/best-practices/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://misterrabbit0w0.github.io/tags/love/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -134,27 +155,6 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/tags/git/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/workflow/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/best-practices/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
     <loc>https://misterrabbit0w0.github.io/tags/best-practice/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -171,14 +171,14 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/articles/</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/tools/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/tools/</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/articles/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
