@@ -36,7 +36,7 @@
   window.SPICA_MOTION = SPICA_MOTION;
 
   var SVG_ICONS = {
-    pause: '<svg viewBox="0 0 24 24"><path d="M9 6.5v11"/><path d="M15 6.5v11"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M9.5 6.75v10.5"/><path d="M14.5 6.75v10.5"/></svg>',
     play:  '<svg viewBox="0 0 24 24"><path d="M8.5 6.5 18 12l-9.5 5.5Z"/></svg>',
     sun:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.5v2M12 18.5v2M5.99 5.99l1.41 1.41M16.6 16.6l1.41 1.41M3.5 12h2M18.5 12h2M5.99 18.01l1.41-1.41M16.6 7.4l1.41-1.41"/></svg>',
     moon:  '<svg viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5Z"/></svg>',
@@ -46,6 +46,57 @@
 
   function motionReduced() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function onFontsSettled(fn) {
+    if (typeof fn !== 'function') return;
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(fn);
+      if (typeof document.fonts.addEventListener === 'function') {
+        document.fonts.addEventListener('loadingdone', fn);
+      }
+    }
+    window.addEventListener('load', function () {
+      fn();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fn);
+    }, { once: true });
+  }
+
+  var themeToastEl = null;
+  var themeToastTimer = 0;
+
+  function showThemeToast(triggerEl, pref, resolved) {
+    if (!document.body) return;
+    if (!themeToastEl) {
+      themeToastEl = document.createElement('div');
+      themeToastEl.className = 'theme-toast';
+      themeToastEl.setAttribute('role', 'status');
+      themeToastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(themeToastEl);
+    }
+    var baseLabel = pref === 'system'
+      ? ('跟随系统（' + (resolved === 'dark' ? '深色' : '浅色') + '）')
+      : (pref === 'dark' ? '深色模式' : '浅色模式');
+    var isPortal = document.body.classList.contains('is-portal');
+    themeToastEl.textContent = isPortal ? ('内页' + baseLabel) : baseLabel;
+
+    themeToastEl.classList.remove('is-visible');
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === 'function') {
+      var r = triggerEl.getBoundingClientRect();
+      var tw = themeToastEl.offsetWidth || 120;
+      var th = themeToastEl.offsetHeight || 30;
+      var left = Math.max(12, Math.min(window.innerWidth - tw - 12, r.right - tw));
+      var placeAbove = r.bottom + th + 16 > window.innerHeight;
+      var top = placeAbove ? Math.max(12, r.top - th - 10) : Math.min(window.innerHeight - th - 12, r.bottom + 10);
+      themeToastEl.style.left = Math.round(left) + 'px';
+      themeToastEl.style.top = Math.round(top) + 'px';
+    }
+    void themeToastEl.offsetWidth;
+    themeToastEl.classList.add('is-visible');
+    clearTimeout(themeToastTimer);
+    themeToastTimer = setTimeout(function () {
+      if (themeToastEl) themeToastEl.classList.remove('is-visible');
+    }, 1350);
   }
 
   function getSystemTheme() {
@@ -147,6 +198,8 @@
     var run = function () {
       var resolved = applyColorMode(nextPref);
       if (faviconCtl) faviconCtl.pulseTheme();
+      if (triggerEl && typeof triggerEl._spicaPulse === 'function') triggerEl._spicaPulse();
+      showThemeToast(triggerEl, nextPref, resolved);
       if (onApplied) onApplied(resolved);
     };
 
@@ -1443,9 +1496,7 @@
       p.scroller.addEventListener('scroll', function () { syncOne(p); }, { passive: true });
     });
     window.addEventListener('resize', syncAll, { passive: true });
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(syncAll);
-    }
+    onFontsSettled(syncAll);
     syncAll();
   }
 
@@ -1474,7 +1525,7 @@
     initScrollableAffordance();
   }
 
-  /* ── Touch & Keyboard Spoiler Reveal ── */
+  /* ── Touch & Keyboard Spoiler Reveal (with multi-line wrap hit fallback) ── */
   function initSpoilers() {
     var spoilers = document.querySelectorAll('.post-body .spoiler');
     if (!spoilers.length) return;
@@ -1490,6 +1541,16 @@
           toggle();
         }
       });
+      var host = sp.parentElement;
+      if (host) {
+        host.addEventListener('click', function (e) {
+          if (e.target !== host) return;
+          var r = sp.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+            toggle();
+          }
+        });
+      }
     });
   }
 
@@ -1515,12 +1576,12 @@
       '<button type="button" class="img-lightbox-btn img-lightbox-next" aria-label="下一张" title="下一张">&rsaquo;</button>' +
       '<button type="button" class="img-lightbox-btn img-lightbox-close" aria-label="关闭预览" title="关闭">&times;</button>' +
       '</div></div>' +
-      '<img class="img-lightbox-img" alt="">' +
       '<figcaption class="img-lightbox-caption"></figcaption>' +
       '</figure>';
     document.body.appendChild(lb);
 
-    var imgEl = lb.querySelector('.img-lightbox-img');
+    var panelEl = lb.querySelector('.img-lightbox-panel');
+    var imgEl = null;
     var capEl = lb.querySelector('.img-lightbox-caption');
     var counterEl = lb.querySelector('.img-lightbox-counter');
     var prevBtn = lb.querySelector('.img-lightbox-prev');
@@ -1539,8 +1600,16 @@
       var srcImg = targets[activeIndex];
       var full = srcImg.currentSrc || srcImg.src;
       if (!full) return;
-      imgEl.src = full;
-      imgEl.alt = srcImg.alt || '';
+      if (!imgEl && panelEl) {
+        imgEl = document.createElement('img');
+        imgEl.className = 'img-lightbox-img';
+        imgEl.alt = '';
+        panelEl.insertBefore(imgEl, capEl);
+      }
+      if (imgEl) {
+        imgEl.src = full;
+        imgEl.alt = srcImg.alt || '';
+      }
       capEl.textContent = srcImg.alt || '';
       capEl.hidden = !srcImg.alt;
 
@@ -1642,6 +1711,7 @@
     var fab = document.getElementById('toc-fab');
     var drawerClose = document.getElementById('toc-drawer-close');
     var tocFloating = document.getElementById('toc-floating');
+    var tocBackdrop = document.getElementById('toc-backdrop');
     var slug = document.querySelector('.toc-slug');
     if (!bar && !desktopItems.length && !drawerItems.length) return;
 
@@ -1730,6 +1800,7 @@
 
       function setDrawerOpen(open, restoreFocus) {
         drawerOpen = !!open;
+        if (tocFloating) tocFloating.classList.toggle('is-open', drawerOpen);
         drawer.classList.toggle('is-open', drawerOpen);
         drawer.setAttribute('aria-hidden', String(!drawerOpen));
         if ('inert' in drawer) drawer.inert = !drawerOpen;
@@ -1754,6 +1825,9 @@
       if (drawerClose) {
         drawerClose.addEventListener('click', function () { setDrawerOpen(false, true); });
       }
+      if (tocBackdrop) {
+        tocBackdrop.addEventListener('click', function () { setDrawerOpen(false, false); });
+      }
       drawerItems.forEach(function (link) {
         link.addEventListener('click', function () { setDrawerOpen(false, false); });
       });
@@ -1772,9 +1846,7 @@
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', function () { lastDesktopEl = null; onScroll(); }, { passive: true });
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { lastDesktopEl = null; update(); });
-    }
+    onFontsSettled(function () { lastDesktopEl = null; update(); });
     update();
   }
 
@@ -2122,12 +2194,15 @@
     });
 
     function resync() {
-      if (targetEl) moveTo(targetEl, true);
+      if (targetEl) moveTo(targetEl, !hoverEl);
     }
 
     window.addEventListener('resize', resync, { passive: true });
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(resync);
+    onFontsSettled(resync);
+    if (typeof ResizeObserver === 'function') {
+      var ro = new ResizeObserver(resync);
+      ro.observe(container);
+      items.forEach(function (el) { ro.observe(el); });
     }
     if (activeEl) moveTo(activeEl, true);
 

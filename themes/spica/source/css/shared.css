@@ -122,6 +122,7 @@
   --lg-elev-overlay: inset 0 1px 0 var(--lg-spec-top), inset 0 -1px 0 var(--lg-caustic), inset 0 0 0 1px var(--lg-rim), var(--lg-shadow-md);
   --lg-elev-overlay-accent: inset 0 1px 0 var(--lg-spec-top), inset 0 -1px 0 var(--lg-caustic), inset 0 0 0 1px var(--lg-rim-accent), var(--lg-shadow-md);
   --lg-elev-dark-pill: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -1px 0 oklch(0.805 0.118 352 / 0.14), inset 0 0 0 1px oklch(1 0 0 / 0.12), 0 10px 28px oklch(0.05 0.015 296 / 0.44);
+  --lg-elev-dark-dock: inset 0 1px 0 oklch(1 0 0 / 0.15), inset 0 0 0 1px var(--portal-hairline), 0 10px 28px oklch(0.04 0.015 296 / 0.38);
   --lg-elev-dark-overlay: inset 0 1px 0 oklch(1 0 0 / 0.20), inset 0 -1px 0 oklch(0.805 0.118 352 / 0.12), inset 0 0 0 1px var(--portal-hairline), 0 24px 56px oklch(0.05 0.020 296 / 0.45);
 }
 
@@ -521,6 +522,43 @@ summary:focus-visible,
   transform: scale(var(--lg-press-scale));
 }
 
+/* Non-intrusive Theme Mode Status Toast */
+.theme-toast {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 85;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--lg-bg-strong);
+  backdrop-filter: var(--lg-blur-control);
+  -webkit-backdrop-filter: var(--lg-blur-control);
+  box-shadow: var(--lg-elev-control);
+  font-family: var(--font-medium);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.95);
+  transition:
+    opacity var(--dur-fast) var(--ease-calm),
+    transform var(--dur-snappy) var(--ease-snappy);
+}
+
+.theme-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+body.is-portal .theme-toast {
+  background: var(--portal-surface);
+  color: var(--portal-ink);
+  box-shadow: var(--lg-elev-dark-pill);
+}
+
 /* ── Minimal Borderless Footer (Inner Pages Only) ── */
 
 .site-footer {
@@ -704,7 +742,7 @@ summary:focus-visible,
 
 @media (max-width: 767px) {
   .inner-shell {
-    padding: var(--sp-8) var(--sp-4) var(--sp-16);
+    padding: var(--sp-8) var(--sp-4) var(--sp-10);
   }
 
   .inner-nav {
@@ -734,10 +772,11 @@ summary:focus-visible,
   }
 
   .site-footer {
-    margin-top: var(--sp-16);
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--sp-3);
+    margin-top: var(--sp-10);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2) var(--sp-4);
   }
 }
 
@@ -784,6 +823,7 @@ summary:focus-visible,
   .post-toc-aside,
   .toc-floating,
   .lg-lens,
+  .theme-toast,
   .code-copy-btn,
   .img-lightbox {
     display: none !important;
@@ -804,6 +844,8 @@ summary:focus-visible,
   }
 
   .post-body .spoiler {
+    color: var(--ink) !important;
+    text-shadow: none !important;
     filter: none !important;
   }
 }

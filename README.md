@@ -1,6 +1,6 @@
 # misterrabbit0w0.github.io
 
-织星 / Astraea 的个人博客，基于 [Hexo](https://hexo.io/) + 自制 **Spica** 主题构建，部署在 GitHub Pages。
+Cedric / 织星 的个人博客，基于 [Hexo](https://hexo.io/) + 自制 **Spica** 主题构建，部署在 GitHub Pages。
 
 - 在线访问：<https://misterrabbit0w0.github.io>
 - 主题目录：[`themes/spica/`](themes/spica/)
@@ -12,15 +12,16 @@ npm install
 npm run server    # http://localhost:4000
 npm run build     # 生成 public/
 npm run clean     # 清缓存
+npm test          # 构建产物、对比度与动效语法回归测试
 ```
 
 详细开发约定见 [CLAUDE.md](CLAUDE.md)。
 
 ## 主题特性
 
-- 樱花粉单主色 + oklch 色板，Light / Dark / 跟随系统三种模式
-- 文章头图为自制「星图」：以标题哈希为种子，构建时生成每篇独一无二的星座 SVG（front-matter 显式设置 `cover:` 时优先）
-- 光标、花瓣、配色均为手绘 / 自制
+- 首屏 `100dvh` 交互式 WebGL2 双星系纯门户（支持 Worker 异步生成、自适应帧预算、安全三角多级悬浮导航与实时折射透镜）
+- 极简暖纸白 / 黑曜石暗夜内页：90% 暖中性色 + 10% 单一樱花粉强调色，基于 OKLCH 色阶（WCAG 2.2 AA 与 APCA 对比度校验），支持 Light / Dark / 跟随系统三态切换
+- 全站 `Maple Mono CN` 多字重等宽排版，零嵌套卡片、零冗余分割符，构建期代码块零 CLS 封装与双视口文章目录
 
 ## 文章组件
 
@@ -30,7 +31,7 @@ npm run clean     # 清缓存
 
 ### 剧透条 `spoiler`
 
-行内毛玻璃模糊条，悬停 / 点按显形，未显形时不可选中：
+行内樱粉遮罩模糊条，悬停 / 点按显形，未显形时不可选中：
 
 ```markdown
 结局里{% spoiler %}他被卡车撞了{% endspoiler %}，非常温柔。
@@ -82,12 +83,11 @@ spica 四角闪星评分，0–5 分、0.5 步进，带无障碍标注：
 
 ## 动效维护
 
-Spica 的交互动效采用苹果风格的小幅弹簧回弹，保留原有配色与背景主题，不依赖动画库。
+Spica 的交互动效由统一的弹簧物理参数表 `window.SPICA_MOTION`（`themes/spica/source/js/shared.js`）与 CSS `linear()` 采样曲线（`themes/spica/source/css/shared.css` 中的 `--ease-calm` / `--ease-snappy` / `--ease-jelly`）共同驱动，不依赖第三方动画库。
 
-- `themes/spica/source/css/shared.css` 中的 `--motion-spring` 是阻尼比 0.78、角频率 18 的弹簧采样曲线，600ms 归位。不支持 CSS `linear()` 的浏览器使用贝塞尔回退。
-- 按钮按下用 120ms，松开、卡片反馈、目录指示条、折叠箭头和面板位移使用弹簧。入场使用独立 `translate`，不覆盖按钮的 `transform`。
-- 颜色、透明度、主题揭幕和图表描线保持单向缓动。阅读进度直接跟随滚动，数字不超过真实计数。花瓣下落、摇摆、星光呼吸与流星保留连续运动，不做回弹。
-- 星座视差在 `themes/spica/source/js/shared.js` 中按时间积分，指针离开或窗口失焦时归位。系统开启 `prefers-reduced-motion` 后停止视差，隐藏粒子，取消动画延迟并显示全部入场内容。
+- 导航滑块、液态玻璃触感按压与门户 WebGL2 折射透镜共用同一套阻尼弹簧参数，静止后严格归零（Idle-Zero），不占用后台帧率。
+- 目录抽屉与图片灯箱采用双向状态类（`.is-open` + `inert`）平滑过渡；主题切换与阅读进度保持克制单向反馈。
+- 系统开启 `prefers-reduced-motion` 后自动停用弹簧位移、View Transition 圆形揭幕与连续星系运动，仅保留瞬时状态切换。
 
 ## 致谢
 

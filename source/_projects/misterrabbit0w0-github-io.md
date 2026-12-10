@@ -4,20 +4,17 @@ article_title: 博客换装：Spica 主题上线
 date: 2026-05-31 23:30:00
 updated: 2026-08-05 22:00:00
 description: 本站，Hexo + 自制 Spica 主题。
-cat: 博客
 lang: EJS
-lang_color: "#c4b5fd"
 tags:
   - Hexo
   - CSS
   - WebGL
-stars: ""
 links:
-  - text: 查看源码
-    url: https://github.com/misterrabbit0w0/misterrabbit0w0.github.io
-    primary: true
   - text: 在线访问
     url: https://misterrabbit0w0.github.io/
+    primary: true
+  - text: GitHub 源码
+    url: https://github.com/misterrabbit0w0/misterrabbit0w0.github.io
 legacy_paths:
   - /2026/05/31/2026-04-20-hoshino-theme/
 order: 2

@@ -38,7 +38,7 @@ about:
     - { category: "工具", items: ["Git", "Docker"] }
 
 footer:
-  copyright: "© 2026 Cedric · 织星"
+  copyright: "© 2026 Cedric 织星"
   repo:
     url: "https://github.com/misterrabbit0w0/misterrabbit0w0.github.io"
     label: "GitHub"

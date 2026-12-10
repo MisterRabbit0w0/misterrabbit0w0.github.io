@@ -8,7 +8,7 @@
   %>
   <header class="view-head">
     <h1 class="view-heading">Projects</h1>
-    <span class="view-count"><%= projects.length %></span>
+    <span class="view-count"><%= projects.length %> 项</span>
   </header>
 
   <div class="project-list">
@@ -23,21 +23,22 @@
           dateStr = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
         }
       }
+      var titleOpenPunct = pr.title && /^[《「『“]/.test(String(pr.title).trim());
+      var descOpenPunct = pr.description && /^[《「『“]/.test(String(pr.description).trim());
     %>
-      <article class="project-item">
+      <article class="project-item<%= pr.featured ? ' is-featured' : '' %>">
         <div class="project-info">
-          <h2 class="project-name">
+          <h2 class="project-name<%= titleOpenPunct ? ' has-open-punct' : '' %>">
             <% if (pr.hasArticle) { %>
               <a href="<%- url_for(pr.detailUrl) %>" class="project-name-link"><%= pr.title %></a>
             <% } else { %>
               <%= pr.title %>
             <% } %>
           </h2>
-          <% if (pr.description) { %><p class="project-desc"><%- pr.description %></p><% } %>
+          <% if (pr.description) { %><p class="project-desc<%= descOpenPunct ? ' has-open-punct' : '' %>"><%- pr.description %></p><% } %>
           <div class="project-fact">
-            <% if (dateStr) { %><span><%= dateStr %></span><% } %>
-            <% if (dateStr && facts.length) { %> · <% } %>
-            <% if (facts.length) { %><span><%= facts.join(' · ') %></span><% } %>
+            <% if (dateStr) { %><span class="project-fact-item"><%= dateStr %></span><% } %>
+            <% facts.forEach(function (f) { %><span class="project-fact-item"><%= f %></span><% }); %>
           </div>
         </div>
 
@@ -53,7 +54,7 @@
           %>
             <a href="<%- isExt ? l.url : url_for(l.url) %>" class="action-link<%= isPrimary ? ' is-primary' : '' %>"<% if (isExt) { %> target="_blank" rel="noopener noreferrer"<% } %>>
               <span><%= l.text %></span>
-              <% if (isExt && l.primary) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
+              <% if (isExt) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
             </a>
           <% }); %>
         </div>
@@ -79,19 +80,16 @@
     var cnName = a.chinese_name || (theme.brand && theme.brand.chinese_name) || '';
   %>
   <header class="about-head">
-    <% if (theme.brand && theme.brand.avatar) { %>
-      <img class="about-avatar" src="<%- url_for(theme.brand.avatar) %>" alt="<%= displayName %>">
+    <% if (a.avatar || (theme.brand && theme.brand.avatar)) { %>
+      <img class="about-avatar" src="<%- url_for(a.avatar || '/img/avatar/avatar-cutout.png') %>" alt="<%= displayName %>" width="68" height="68" decoding="async">
     <% } %>
     <div>
-      <h1 class="about-name"><%= displayName %><% if (cnName) { %> · <%= cnName %><% } %></h1>
+      <h1 class="about-name"><%= displayName %><% if (cnName) { %> <%= cnName %><% } %></h1>
       <% if (a.handle) { %><div class="about-handle"><%= a.handle %></div><% } %>
     </div>
   </header>
 
   <div class="about-grid">
-    <div class="about-label">Name</div>
-    <div class="about-value"><%= displayName %><% if (cnName) { %> / <%= cnName %><% } %></div>
-
     <div class="about-label">Theme</div>
     <div class="about-value">Spica</div>
 
@@ -102,14 +100,15 @@
 
     <% if (stackItems.length) { %>
       <div class="about-label">Stack</div>
-      <div class="about-value"><%= stackItems.join(' · ') %></div>
+      <div class="about-value about-inline-list">
+        <% stackItems.forEach(function (item) { %><span><%= item %></span><% }); %>
+      </div>
     <% } %>
 
     <% if (socials.length) { %>
       <div class="about-label">Links</div>
-      <div class="about-value">
-        <% socials.forEach(function (ss, idx) {
-          if (idx > 0) { %> · <% }
+      <div class="about-value about-inline-list">
+        <% socials.forEach(function (ss) {
           var isMail = (ss.url || '').indexOf('mailto:') === 0;
         %><a href="<%= ss.url %>"<% if (!isMail) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= ss.name %></a><% }); %>
       </div>
@@ -124,7 +123,7 @@
   <% var cats = site.categories.sort('name').toArray().filter(function (c) { return c.posts && c.posts.length; }); %>
   <header class="view-head">
     <h1 class="view-heading">Categories</h1>
-    <span class="view-count"><%= cats.length %></span>
+    <span class="view-count"><%= cats.length %> 类</span>
   </header>
   <div class="taxonomy-list">
     <% cats.forEach(function (c) { %>
@@ -139,7 +138,7 @@
   <% var tags = site.tags.sort('name').toArray().filter(function (t) { return t.posts && t.posts.length; }); %>
   <header class="view-head">
     <h1 class="view-heading">Tags</h1>
-    <span class="view-count"><%= tags.length %></span>
+    <span class="view-count"><%= tags.length %> 个</span>
   </header>
   <div class="taxonomy-list">
     <% tags.forEach(function (t) { %>

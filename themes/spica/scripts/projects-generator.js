@@ -59,13 +59,8 @@ function loadProjects(hexo) {
         date: data.date || null,
         updated: data.updated || null,
         description: data.description || '',
-        cover: data.cover || '',
         featured: !!data.featured,
-        archive: !!data.archive,
-        cat: data.cat || '',
         lang: data.lang || '',
-        lang_color: data.lang_color || '#c4b5fd',
-        stars: data.stars || '',
         tags,
         order: Number(data.order) || 0,
         links,
@@ -87,19 +82,6 @@ function loadProjects(hexo) {
 
 hexo.extend.helper.register('get_projects', function () {
   return loadProjects(hexo);
-});
-
-hexo.extend.helper.register('get_featured_project', function () {
-  const items = loadProjects(hexo);
-  return items.find(p => p.featured) || items[0] || null;
-});
-
-hexo.extend.helper.register('get_project_cards', function () {
-  return loadProjects(hexo).filter(p => !p.featured && !p.archive);
-});
-
-hexo.extend.helper.register('get_project_archive', function () {
-  return loadProjects(hexo).filter(p => p.archive);
 });
 
 // Generate dedicated /projects/<slug>/ detail pages + optional legacy URL redirects

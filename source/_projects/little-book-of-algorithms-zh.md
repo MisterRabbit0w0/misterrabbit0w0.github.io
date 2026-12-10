@@ -4,9 +4,7 @@ article_title: 《小小算法书》中文版上线
 date: 2026-04-20 10:00:00
 description: 《The Little Book of Algorithms》的中文翻译，独立仓库 + VitePress 站点。
 featured: true
-cover: https://t.alcy.cc/pc
 lang: Markdown
-lang_color: "#f9a8d4"
 tags:
   - 译本
   - 算法

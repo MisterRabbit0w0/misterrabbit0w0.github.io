@@ -16,6 +16,7 @@
   }
 
   var tocHtml = spica_render_toc(page.content);
+  var titleOpenPunct = /^[《「『“]/.test(String(page.title || '').trim());
 %>
 
 <article class="post-shell">
@@ -28,20 +29,17 @@
       <% } %>
     </div>
 
-    <h1 class="post-title"><%= page.title %></h1>
+    <h1 class="post-title<%= titleOpenPunct ? ' has-open-punct' : '' %>"><%= page.title %></h1>
 
     <div class="post-meta">
       <time datetime="<%= fmtDate(page.date) %>"><%= fmtDate(page.date) %></time>
-      <span class="post-meta-sep" aria-hidden="true">·</span>
       <span><%= spica_read_time(page.content) %></span>
       <% if (showPostViews) { %>
         <span id="busuanzi_container_page_pv" hidden>
-          <span class="post-meta-sep" aria-hidden="true">·</span>
           <span id="busuanzi_value_page_pv" aria-live="polite">—</span> 次阅读
         </span>
       <% } %>
       <% if (page.updated && fmtDate(page.updated) !== fmtDate(page.date)) { %>
-        <span class="post-meta-sep" aria-hidden="true">·</span>
         <span>更新于 <%= fmtDate(page.updated) %></span>
       <% } %>
     </div>
@@ -92,6 +90,7 @@
   </aside>
 
   <div class="toc-floating" id="toc-floating">
+    <div class="toc-backdrop" id="toc-backdrop" aria-hidden="true"></div>
     <div class="toc-drawer" id="toc-drawer" role="dialog" aria-label="文章目录" aria-hidden="true" inert>
       <div class="toc-drawer-head">
         <span>目录</span>

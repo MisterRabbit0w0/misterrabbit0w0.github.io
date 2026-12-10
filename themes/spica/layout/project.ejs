@@ -13,6 +13,8 @@
   if (Array.isArray(page.tags) && page.tags.length) facts = facts.concat(page.tags);
 
   var tocHtml = spica_render_toc(page.content);
+  var displayTitle = page.article_title || page.title || '';
+  var titleOpenPunct = /^[《「『“]/.test(String(displayTitle).trim());
 %>
 
 <article class="post-shell">
@@ -23,22 +25,19 @@
       <span><%= page.title %></span>
     </div>
 
-    <h1 class="post-title"><%= page.article_title || page.title %></h1>
+    <h1 class="post-title<%= titleOpenPunct ? ' has-open-punct' : '' %>"><%= displayTitle %></h1>
 
     <div class="post-meta">
       <% if (dateStr) { %>
         <time datetime="<%= dateStr %>"><%= dateStr %></time>
-        <span class="post-meta-sep" aria-hidden="true">·</span>
       <% } %>
       <span><%= spica_read_time(page.content) %></span>
       <% if (updatedStr && updatedStr !== dateStr) { %>
-        <span class="post-meta-sep" aria-hidden="true">·</span>
         <span>更新于 <%= updatedStr %></span>
       <% } %>
-      <% if (facts.length) { %>
-        <span class="post-meta-sep" aria-hidden="true">·</span>
-        <span><%= facts.join(' · ') %></span>
-      <% } %>
+      <% facts.forEach(function (f) { %>
+        <span><%= f %></span>
+      <% }); %>
     </div>
 
     <% if (Array.isArray(page.links) && page.links.length) { %>
@@ -48,7 +47,7 @@
       %>
         <a href="<%- isExt ? l.url : url_for(l.url) %>" class="action-link<%= l.primary ? ' is-primary' : '' %>"<% if (isExt) { %> target="_blank" rel="noopener noreferrer"<% } %>>
           <span><%= l.text %></span>
-          <% if (l.primary && isExt) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
+          <% if (isExt) { %><%- partial('_partial/icon', { name: 'arrow' }) %><% } %>
         </a>
       <% }); %>
     </div>
@@ -88,6 +87,7 @@
   </aside>
 
   <div class="toc-floating" id="toc-floating">
+    <div class="toc-backdrop" id="toc-backdrop" aria-hidden="true"></div>
     <div class="toc-drawer" id="toc-drawer" role="dialog" aria-label="项目目录" aria-hidden="true" inert>
       <div class="toc-drawer-head">
         <span>目录</span>

@@ -9,7 +9,7 @@ This repository is a personal Hexo static blog deployed to GitHub Pages at:
 <https://misterrabbit0w0.github.io>
 
 The site is Chinese-language, configured for `Asia/Shanghai`, and authored as
-`织星 / Astraea`. The active theme is the custom `spica` theme.
+`Cedric / 织星`. The active theme is the custom `spica` theme.
 
 ## Tech Stack
 
@@ -30,6 +30,7 @@ npm run server
 npm run build
 npm run clean
 npm run deploy
+npm test
 ```
 
 Command behavior:
@@ -38,6 +39,7 @@ Command behavior:
 - `npm run build` runs `hexo generate` and writes static output to `public/`.
 - `npm run clean` removes Hexo generated cache/output.
 - `npm run deploy` runs Hexo deployment if deployment is configured.
+- `npm test` runs `test/theme.test.mjs` (built routes, image/code checks, OKLCH contrast, and motion/glass grammar).
 
 Content helpers:
 
@@ -101,6 +103,7 @@ Before claiming a change is complete, run the most relevant check:
 
 ```bash
 npm run build
+npm test
 ```
 
 For styling or template changes, also run:

@@ -5,7 +5,7 @@ categories: [articles]
 tags: [love, ai, robotics, philosophy]
 ---
 
-{% blockquote <div align="right">@亚托莉 https://atri-mdm.com/ 《ATRI-My Dear Moments-》</div> %}
+{% blockquote @亚托莉 https://atri-mdm.com/ 《ATRI-My Dear Moments-》 %}
 
 他说自己必须拯救地球
 于是我问道
@@ -93,7 +93,7 @@ Vedal 沉默了。
 
 夏生回想起了他在小镇上的初恋，亚托莉也记住了他。
 
-{% blockquote <div align="right">@亚托莉 https://atri-mdm.com/ 《ATRI-My Dear Moments-》</div> %}
+{% blockquote @亚托莉 https://atri-mdm.com/ 《ATRI-My Dear Moments-》 %}
 
 好久不见，你长大了呢。
 
