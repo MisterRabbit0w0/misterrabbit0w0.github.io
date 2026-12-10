@@ -130,6 +130,18 @@ body.portal-glass-ready .brand-mark:hover {
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: oklch(0.180 0.028 296 / 0.28);
+  backdrop-filter: var(--lg-blur-control);
+  -webkit-backdrop-filter: var(--lg-blur-control);
+  box-shadow: var(--lg-elev-dark-dock);
+}
+
+/* Let the WebGL2 live refractive hover lens pass through unobstructed */
+body.portal-glass-ready .horizon-dock {
+  background: oklch(0.180 0.028 296 / 0.16);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .dock-pill {
@@ -205,8 +217,8 @@ body.portal-glass-ready .dock-pill {
   left: 50%;
   transform: translateX(-50%) translateY(10px) scale(0.96);
   width: 672px;
-  min-height: 312px;
-  padding: var(--sp-6);
+  min-height: 0;
+  padding: var(--sp-5);
   border-radius: var(--r-2xl);
   background: var(--portal-surface);
   backdrop-filter: var(--lg-blur-overlay);
@@ -349,7 +361,7 @@ body.portal-glass-ready .portal-menu {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  opacity: 0.38;
+  opacity: 0.72;
   transition: opacity var(--dur-base) var(--ease-calm);
 }
 
@@ -366,11 +378,15 @@ body.portal-glass-ready .portal-menu {
   width: 40px;
   height: 40px;
   border-radius: var(--r-pill);
-  color: var(--portal-ink-soft);
+  color: var(--portal-ink);
   transition:
     background-color var(--dur-fast) var(--ease-calm),
     color var(--dur-fast) var(--ease-calm),
     transform var(--dur-snappy) var(--ease-snappy);
+}
+
+#btn-pause .ic svg {
+  stroke-width: 1.85;
 }
 
 .icon-btn[hidden] {
@@ -470,8 +486,9 @@ body.portal-glass-ready .icon-btn:hover {
   background: transparent;
 }
 
-/* Budding-droplet glass search pill (inspired by Liquid Glass GlassSearch) */
+/* In-place glass search pill (clear droplet swaps in-place with '/' shortcut — zero horizontal jump) */
 .search-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -483,7 +500,7 @@ body.portal-glass-ready .icon-btn:hover {
   align-items: center;
   gap: var(--sp-2);
   height: 36px;
-  padding: 0 var(--sp-3);
+  padding: 0 36px 0 var(--sp-3);
   border-radius: var(--r-pill);
   background: var(--surface-subtle);
   box-shadow: inset 0 0 0 1px var(--surface-hairline);
@@ -523,7 +540,7 @@ body.portal-glass-ready .icon-btn:hover {
 .search-inline input {
   position: relative;
   z-index: 1;
-  width: 132px;
+  width: 148px;
   font-size: 13px;
   color: var(--ink);
   outline: none;
@@ -545,7 +562,9 @@ body.portal-glass-ready .icon-btn:hover {
 }
 
 .search-shortcut {
-  position: relative;
+  position: absolute;
+  right: 8px;
+  top: 8px;
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -560,47 +579,39 @@ body.portal-glass-ready .icon-btn:hover {
   font-size: 11px;
   line-height: 1;
   color: var(--ink-muted);
+  pointer-events: none;
   transition:
     opacity var(--dur-fast) var(--ease-calm),
-    transform var(--dur-base) var(--ease-calm),
-    max-width var(--dur-fast) var(--ease-calm),
-    padding var(--dur-fast) var(--ease-calm);
-  max-width: 24px;
-  overflow: hidden;
+    transform var(--dur-base) var(--ease-calm);
 }
 
 .search-inline:focus-within .search-shortcut,
 .search-pill.has-query .search-shortcut {
   opacity: 0;
   transform: scale(0.7);
-  max-width: 0;
-  min-width: 0;
-  padding: 0;
-  box-shadow: none;
 }
 
 .search-clear-drop {
-  position: relative;
-  flex-shrink: 0;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0;
-  height: 34px;
-  margin-left: 0;
+  width: 26px;
+  height: 26px;
   border-radius: var(--r-pill);
   background: var(--lg-bg-accent);
   box-shadow: var(--lg-elev-accent);
   color: var(--accent);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
-  transform: translateX(-10px) scale(0.45);
+  transform: scale(0.55);
   transition:
-    width var(--dur-jelly) var(--ease-jelly),
-    margin-left var(--dur-jelly) var(--ease-jelly),
     opacity var(--dur-fast) var(--ease-calm),
     transform var(--dur-jelly) var(--ease-jelly),
     background-color var(--dur-fast) var(--ease-calm),
@@ -620,11 +631,9 @@ body.portal-glass-ready .icon-btn:hover {
 }
 
 .search-pill.has-query .search-clear-drop {
-  width: 34px;
-  margin-left: 6px;
   opacity: 1;
   pointer-events: auto;
-  transform: translateX(0) scale(1);
+  transform: scale(1);
 }
 
 .search-clear-drop:hover,
@@ -668,7 +677,6 @@ body.portal-glass-ready .icon-btn:hover {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-6);
-  width: 100%;
   padding: var(--sp-4) var(--sp-5);
   margin: 0 calc(var(--sp-5) * -1);
   border-radius: var(--r-md);
@@ -885,14 +893,10 @@ body.portal-glass-ready .icon-btn:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--sp-3);
+  gap: var(--sp-2) var(--sp-4);
   font-size: 13px;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.post-meta-sep {
-  opacity: 0.45;
 }
 
 .post-tags {
@@ -1077,13 +1081,17 @@ body.portal-glass-ready .icon-btn:hover {
   color: var(--ink);
 }
 
-/* Inline code (distinct surface + crisp 1px hairline so monospace prose and code separate cleanly) */
+/* Optical alignment for leading fullwidth CJK opening punctuation (« / 「 / “) */
+.has-open-punct {
+  text-indent: -0.46em;
+}
+
+/* Inline code (tonal surface separation without dense border clutter) */
 .post-body :not(pre) > code {
-  padding: 1.5px 6px;
+  padding: 2px 6px;
   border-radius: 6px;
   background: var(--surface-subtle);
-  box-shadow: inset 0 0 0 1px var(--surface-hairline);
-  color: var(--ink);
+  color: var(--code-fg);
   font-size: 0.88em;
   word-break: break-word;
 }
@@ -1245,14 +1253,15 @@ body.portal-glass-ready .icon-btn:hover {
 .post-body .code-block-wrap .deletion { color: var(--code-var); }
 .post-body .code-block-wrap .punctuation { color: var(--code-punct); }
 
-/* Chinese Kaiti Blockquote (semantic typographic contrast, zero left border bar!) */
+/* Unified Maple Mono CN Italic Blockquote (clear quote-over-attribution hierarchy) */
 .post-body blockquote {
   margin: var(--sp-8) 0;
   padding: 0 var(--sp-6);
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif;
-  color: var(--ink-muted);
-  font-size: 1.02em;
-  line-height: 1.9;
+  font-family: var(--font-italic);
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 1em;
+  line-height: 1.88;
 }
 
 .post-body blockquote p {
@@ -1273,34 +1282,52 @@ body.portal-glass-ready .icon-btn:hover {
 .post-body blockquote:has(> div[align="right"])::before {
   content: '\201C';
   position: absolute;
-  left: var(--sp-2);
-  top: 0;
-  font-size: 1.8em;
+  left: var(--sp-1);
+  top: -2px;
+  font-family: var(--font-bold);
+  font-style: normal;
+  font-size: 1.75em;
   line-height: 1;
   color: var(--accent);
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .post-body blockquote footer,
 .post-body blockquote > div[align="right"] {
   margin-top: var(--sp-3);
   font-family: var(--font-regular);
+  font-style: normal;
   font-size: 13px;
   color: var(--ink-muted);
   text-align: right;
 }
 
+.post-body blockquote footer strong {
+  font-family: var(--font-medium);
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-right: var(--sp-2);
+}
+
+.post-body blockquote footer cite {
+  font-style: normal;
+}
+
 /* Custom Post Tag Plugins (scripts/post-tags.js) */
 .post-body .spoiler {
-  padding: 1px 7px;
-  border-radius: var(--r-sm);
-  background: var(--lg-bg);
-  box-shadow: var(--lg-elev-control-subtle);
-  filter: blur(5px);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--lg-rim-accent);
+  color: transparent;
+  text-shadow: 0 0 7.5px var(--ink-soft);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   cursor: pointer;
   user-select: none;
   transition:
-    filter var(--dur-base) var(--ease-calm),
+    color var(--dur-base) var(--ease-calm),
+    text-shadow var(--dur-base) var(--ease-calm),
     background-color var(--dur-fast) var(--ease-calm),
     box-shadow var(--dur-fast) var(--ease-calm);
 }
@@ -1308,13 +1335,15 @@ body.portal-glass-ready .icon-btn:hover {
 .post-body .spoiler.is-revealed {
   background: var(--surface-subtle);
   box-shadow: none;
-  filter: blur(0);
+  color: var(--ink);
+  text-shadow: none;
   user-select: text;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .post-body .spoiler:hover {
-    filter: blur(0);
+    color: var(--ink);
+    text-shadow: none;
   }
 }
 
@@ -1506,8 +1535,35 @@ body.portal-glass-ready .icon-btn:hover {
   gap: var(--sp-3);
 }
 
+.toc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: oklch(0.145 0.028 296 / 0.36);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease-calm),
+    visibility 0s linear var(--dur-base);
+}
+
+[data-color-mode="dark"] .toc-backdrop {
+  background: oklch(0.08 0.020 296 / 0.62);
+}
+
+.toc-floating.is-open .toc-backdrop {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--dur-fast) var(--ease-calm),
+    visibility 0s linear 0s;
+}
+
 .toc-fab {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1524,7 +1580,14 @@ body.portal-glass-ready .icon-btn:hover {
     color var(--dur-fast) var(--ease-calm),
     background-color var(--dur-fast) var(--ease-calm),
     box-shadow var(--dur-fast) var(--ease-calm),
+    opacity var(--dur-fast) var(--ease-calm),
     transform var(--dur-snappy) var(--ease-snappy);
+}
+
+.toc-floating.is-open .toc-fab {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.85);
 }
 
 .toc-fab::before {
@@ -1560,8 +1623,10 @@ body.portal-glass-ready .icon-btn:hover {
 }
 
 .toc-drawer {
-  width: min(296px, calc(100vw - var(--sp-10)));
-  max-height: min(62dvh, 440px);
+  position: relative;
+  z-index: 1;
+  width: min(328px, calc(100vw - var(--sp-8)));
+  max-height: min(64dvh, 460px);
   padding: var(--sp-5) var(--sp-5);
   border-radius: var(--r-overlay);
   background: var(--lg-bg-strong);
@@ -1663,9 +1728,10 @@ body.portal-glass-ready .icon-btn:hover {
   display: block;
   padding: 4px 0;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.38;
   color: var(--ink-muted);
   overflow-wrap: break-word;
+  text-wrap: pretty;
   transition: color var(--dur-fast) var(--ease-calm);
 }
 
@@ -1699,7 +1765,7 @@ body.portal-glass-ready .icon-btn:hover {
     top: 148px;
     left: calc(50% + 420px);
     right: var(--sp-5);
-    max-width: 210px;
+    max-width: 224px;
     max-height: calc(100dvh - 200px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1709,7 +1775,7 @@ body.portal-glass-ready .icon-btn:hover {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-1);
+    gap: 5px;
     padding-left: var(--sp-4);
   }
 
@@ -1737,7 +1803,13 @@ body.portal-glass-ready .icon-btn:hover {
   }
 
   .post-toc-aside .toc-item {
-    padding: 3px 0;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .post-toc-aside .toc-item.toc-h3,
+  .post-toc-aside .toc-item.toc-h4 {
+    font-size: 12px;
   }
 }
 
@@ -1848,8 +1920,16 @@ body.portal-glass-ready .icon-btn:hover {
 }
 
 .project-fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
   font-size: 13px;
   color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.project-fact-item {
+  white-space: nowrap;
 }
 
 .project-actions {
@@ -1931,10 +2011,13 @@ body.portal-glass-ready .icon-btn:hover {
 }
 
 .about-avatar {
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
+  padding: 3px;
   border-radius: var(--r-lg);
-  object-fit: cover;
+  background: var(--surface-subtle);
+  box-shadow: var(--lg-elev-control-subtle);
+  object-fit: contain;
   flex-shrink: 0;
 }
 
@@ -1954,8 +2037,8 @@ body.portal-glass-ready .icon-btn:hover {
 
 .about-grid {
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: var(--sp-6) var(--sp-8);
+  grid-template-columns: 68px 1fr;
+  gap: var(--sp-5) var(--sp-5);
   align-items: baseline;
 }
 
@@ -1970,6 +2053,12 @@ body.portal-glass-ready .icon-btn:hover {
   font-size: 15px;
   color: var(--ink);
   line-height: 1.75;
+}
+
+.about-inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
 }
 
 .about-value a {
@@ -2038,7 +2127,8 @@ body.portal-glass-ready .icon-btn:hover {
   }
 
   .horizon-dock {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     justify-content: center;
     gap: var(--sp-1);
   }
@@ -2053,13 +2143,16 @@ body.portal-glass-ready .icon-btn:hover {
   }
 
   .intent-controls {
-    top: var(--sp-6);
+    top: calc(var(--sp-6) - var(--sp-2));
     right: var(--sp-6);
     bottom: auto;
-    opacity: 0.62;
+    opacity: 0.80;
   }
 
   /* Inner pages mobile */
+  .toc-drawer {
+    width: calc(100vw - var(--sp-10));
+  }
   .writing-row {
     flex-direction: column;
     align-items: flex-start;
@@ -2115,13 +2208,30 @@ body.portal-glass-ready .icon-btn:hover {
     display: none;
   }
 
-  .search-inline input {
-    width: 140px;
+  .search-pill {
+    width: 100%;
   }
 
+  .search-inline {
+    width: 100%;
+    height: 40px;
+    padding: 0 40px 0 var(--sp-4);
+  }
+
+  .search-inline input,
   .search-inline:focus-within input,
   .search-pill.has-query .search-inline input {
-    width: 164px;
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .search-clear-drop {
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
   }
 }
 
