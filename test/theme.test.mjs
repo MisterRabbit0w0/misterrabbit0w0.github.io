@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const PUBLIC = join(ROOT, 'public');
 const SHARED_CSS = join(ROOT, 'themes/spica/source/css/shared.css');
+const journey = createRequire(import.meta.url)(join(ROOT, 'themes/spica/source/js/spica-journey.js'));
 
 function walkHtml(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -217,6 +219,10 @@ test('render pipeline (non-blocking fonts, portal weight pruning, canonical, JSO
   // Busuanzi containers start hidden to prevent first-paint CLS
   assert.match(gitHtml, /id="busuanzi_container_page_pv" hidden/);
   assert.match(gitHtml, /id="busuanzi_container_site_pv" hidden/);
+
+  const home = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
+  const optIn = home.indexOf('@view-transition');
+  assert.ok(optIn > 0 && optIn < home.indexOf('/css/shared.css'), 'page transitions opt in before any stylesheet loads');
 });
 
 test('OKLCH color system passes WCAG 2.2 AA and APCA contrast thresholds in Light, Dark, and Portal modes', () => {
@@ -267,6 +273,107 @@ test('OKLCH color system passes WCAG 2.2 AA and APCA contrast thresholds in Ligh
     ['portal-accent on portal-surface', '--portal-accent', ['--portal-bg', '--portal-surface'], 4.5, 60],
     ['portal-accent on portal-accent-soft', '--portal-accent', ['--portal-bg', '--portal-surface', '--portal-accent-soft'], 4.5, 60]
   ]);
+});
+
+test('landing page: five scenes with real content, readable without WebGL2', () => {
+  const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
+  const scenes = [...html.matchAll(/data-scene="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(scenes, journey.SCENES, 'scene order in the page must match the camera keys');
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, 'exactly one h1');
+  assert.match(html, /class="scene-row" href="\/2026\/10\/27\//, 'recent posts are rendered as links');
+  assert.match(html, /class="scene-row" href="\/projects\//, 'projects are rendered as links');
+  assert.ok(html.indexOf('spica-journey.js') < html.indexOf('spica-cosmos.js'), 'journey loads before the engine');
+
+  const pageCss = readFileSync(join(ROOT, 'themes/spica/source/css/page.css'), 'utf8');
+  const stage = pageCss.match(/\.stage \{[\s\S]*?\}/)[0];
+  assert.match(stage, /touch-action:\s*pan-y/, 'the stage must let touch scroll the page');
+  const cosmosJs = readFileSync(join(ROOT, 'themes/spica/source/js/spica-cosmos.js'), 'utf8');
+  assert.doesNotMatch(cosmosJs, /addEventListener\('wheel'/, 'the wheel belongs to page scroll');
+});
+
+test('landing camera path is one continuous shot that never enters a star', () => {
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const portrait of [0, 1]) {
+    let prev = null;
+    for (let s = 0; s <= 4.0001; s += 0.01) {
+      const pose = journey.poseAt(s, portrait);
+      assert.ok(pose.eye.every(Number.isFinite), `finite pose at s=${s.toFixed(2)}`);
+      if (pose.gather < 0.05) {
+        assert.ok(dist(pose.eye, journey.STAR_A) > journey.RADIUS_A * 2, `too close to star A at s=${s.toFixed(2)}`);
+        assert.ok(dist(pose.eye, journey.STAR_B) > journey.RADIUS_B * 2, `too close to star B at s=${s.toFixed(2)}`);
+      }
+      if (prev) assert.ok(dist(pose.eye, prev.eye) < 0.6, `camera jump at s=${s.toFixed(2)}`);
+      prev = pose;
+    }
+  }
+  // Focus is pulled onto star A, then star B, then the finished mark
+  const at = (s) => journey.poseAt(s, 0);
+  assert.ok(Math.abs(at(1).focus - dist(at(1).eye, journey.STAR_A)) < 0.8);
+  assert.ok(Math.abs(at(3).focus - dist(at(3).eye, journey.STAR_B)) < 0.8);
+  assert.ok(Math.abs(at(4).focus - dist(at(4).eye, [0, 0, 0])) < 3);
+  assert.equal(at(4).gather, 1);
+});
+
+test('the mark is an eight-pointed star of four woven ribbons, and every icon carries it', () => {
+  const ribbons = journey.markPieces();
+  assert.equal(ribbons.length, 4);
+  assert.ok(ribbons.every((pieces) => pieces.length === 2), 'each ribbon passes under once');
+  const box = (piece) => [0, 1].map((k) => [Math.min(...piece.map((p) => p[k])), Math.max(...piece.map((p) => p[k]))]);
+  const boxes = ribbons.flatMap((pieces, ribbon) => pieces.map((piece) => ({ ribbon, box: box(piece) })));
+  for (const a of boxes) for (const b of boxes) {
+    if (a.ribbon >= b.ribbon) continue;
+    assert.ok([0, 1].some((k) => a.box[k][1] < b.box[k][0] || b.box[k][1] < a.box[k][0]), 'crossings leave a gap');
+  }
+  const key = (points) => points.map((p) => p.map((v) => (Math.round(v * 1e4) / 1e4 + 0).toFixed(4)).join()).sort().join(' ');
+  const points = ribbons.flat(2);
+  assert.equal(key(points.map(([x, y]) => [-y, x])), key(points), 'a quarter turn lands the star on itself');
+
+  const mark = readFileSync(join(PUBLIC, 'index.html'), 'utf8').match(/<svg class="mark"[\s\S]*?<\/svg>/);
+  assert.ok(mark, 'the brand button shows the mark');
+  assert.match(mark[0], /class="sakura"/);
+  const favicon = readFileSync(join(ROOT, 'source/favicon.svg'), 'utf8');
+  const pinned = readFileSync(join(ROOT, 'source/safari-pinned-tab.svg'), 'utf8');
+  const animated = [...readFileSync(join(ROOT, 'themes/spica/source/js/shared.js'), 'utf8').matchAll(/d: '(M[^']+)', upright/g)];
+  assert.equal(animated.length, 4);
+  for (const [, d] of animated) assert.ok(favicon.includes(d) && pinned.includes(d), 'the animated tab icon matches the static ones');
+  for (const [file, size] of [['favicon-16.png', 16], ['favicon-32.png', 32], ['apple-touch-icon.png', 180]]) {
+    assert.equal(readFileSync(join(ROOT, 'source', file)).readUInt32BE(16), size, `${file} width`);
+  }
+});
+
+test('scroll position maps monotonically onto the journey and holds at each scene', () => {
+  const vh = 900;
+  const tops = [0, 1.25, 3, 4, 5.75].map((v) => v * vh);
+  const heights = [1.25, 1.75, 1, 1.75, 1].map((v) => v * vh);
+  const anchors = tops.map((t, i) => ({ start: t, end: t + heights[i] - vh }));
+  let prev = -1;
+  for (let y = 0; y <= tops[4]; y += 5) {
+    const s = journey.scrollToJourney(y, anchors);
+    assert.ok(s >= prev - 1e-9, `journey went backwards at y=${y}`);
+    assert.ok(s - prev < 0.05 || prev < 0, `journey jumped at y=${y}`);
+    prev = s;
+  }
+  assert.equal(journey.scrollToJourney(tops[4], anchors), 4);
+  for (const i of [1, 3]) {
+    const mid = journey.scrollToJourney((anchors[i].start + anchors[i].end) / 2, anchors);
+    assert.ok(Math.abs(mid - i) < 0.01, `scene ${i} is centred while pinned`);
+  }
+});
+
+test('woven threads run from star A to star B with finite, bounded geometry', () => {
+  for (const mobile of [false, true]) {
+    const t = journey.buildThreads(mobile);
+    assert.ok(t.curve.every(Number.isFinite) && t.attr.every(Number.isFinite));
+    assert.ok(t.count * t.samples * 2 < 160000, 'vertex budget');
+    for (let row = 0; row < t.count; row++) {
+      if (t.attr[row * 8 + 7] !== 0) continue; // only closed threads end on star B
+      const o = (row * t.samples + t.samples - 1) * 4;
+      const end = Math.hypot(t.curve[o] - journey.STAR_B[0], t.curve[o + 1], t.curve[o + 2]);
+      assert.ok(end < journey.RADIUS_B * 1.6, `thread ${row} misses star B (${end.toFixed(2)})`);
+    }
+    const p = journey.buildPoints(t, mobile);
+    assert.ok(p.data.every(Number.isFinite));
+  }
 });
 
 test('motion and Liquid Glass grammar stay unified across CSS, JS, and WebGL2', () => {

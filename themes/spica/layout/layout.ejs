@@ -13,6 +13,7 @@
 <body class="<%= homePage ? 'is-portal' : 'is-inner' %>">
 <% if (homePage) { %>
   <%- body %>
+  <script src="<%- url_for('/js/spica-journey.js') %>"></script>
   <script src="<%- url_for('/js/spica-cosmos.js') %>"></script>
 <% } else { %>
   <a href="#main-content" class="skip-link">跳至正文</a>

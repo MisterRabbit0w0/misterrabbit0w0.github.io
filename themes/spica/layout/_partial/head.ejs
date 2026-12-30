@@ -65,10 +65,10 @@
 <% if (config.keywords) { %><meta name="keywords" content="<%= config.keywords %>"><% } %>
 <meta name="theme-color" id="spica-theme-color" content="<%= is_home() ? '#0A0713' : '#FBF8F4' %>">
 <link rel="alternate" type="application/atom+xml" href="<%- url_for('/atom.xml') %>" title="<%= config.title %>">
-<link rel="icon" href="<%- url_for('/favicon.ico?v=3') %>" sizes="any">
-<link rel="icon" id="spica-favicon" href="<%- url_for('/favicon.svg?v=3') %>" type="image/svg+xml">
-<link rel="apple-touch-icon" href="<%- url_for('/apple-touch-icon.png?v=3') %>" sizes="180x180">
-<link rel="mask-icon" href="<%- url_for('/safari-pinned-tab.svg?v=3') %>" color="#B92B73">
+<link rel="icon" href="<%- url_for('/favicon.ico?v=5') %>" sizes="any">
+<link rel="icon" id="spica-favicon" href="<%- url_for('/favicon.svg?v=5') %>" type="image/svg+xml">
+<link rel="apple-touch-icon" href="<%- url_for('/apple-touch-icon.png?v=5') %>" sizes="180x180">
+<link rel="mask-icon" href="<%- url_for('/safari-pinned-tab.svg?v=5') %>" color="#B92B73">
 <% if (jsonLd) { %>
 <script type="application/ld+json"><%- JSON.stringify(jsonLd).replace(/</g, '\\u003c') %></script>
 <% } %>
@@ -100,5 +100,7 @@
 <noscript><link rel="stylesheet" href="<%= href %>"></noscript>
 <% }); %>
 
+<%# Inline: a stylesheet that arrives late opts in too late, and the browser drops the page transition %>
+<style>@view-transition { navigation: auto; }</style>
 <link rel="stylesheet" href="<%- url_for('/css/shared.css') %>">
 <link rel="stylesheet" href="<%- url_for('/css/page.css') %>">

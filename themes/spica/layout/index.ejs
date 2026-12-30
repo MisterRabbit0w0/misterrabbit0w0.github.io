@@ -1,5 +1,7 @@
 <%
   var brandName = (theme.brand && theme.brand.logo) || config.author || 'Cedric';
+  var landing = theme.landing || {};
+  var recentPosts = site.posts.sort('-date').limit(landing.recent_posts || 4).toArray();
   var allPosts = site.posts.sort('-date').toArray();
   var allProjects = get_projects();
 
@@ -75,7 +77,7 @@
     }
   }).replace(/</g, '\\u003c');
 %>
-<!-- Full-viewport 100dvh Living Spica Cosmos Stage -->
+<%# One fixed stage; page scroll moves the camera through it %>
 <div class="stage" aria-hidden="true">
   <canvas id="cosmos-canvas"></canvas>
 </div>
@@ -85,10 +87,10 @@
   <polygon id="safe-triangle-poly" fill="rgba(242, 156, 195, 0.14)" stroke="rgba(242, 156, 195, 0.72)" stroke-width="1.5" stroke-dasharray="4 4"></polygon>
 </svg>
 
-<!-- Borderless Pure-Portal Interface (Zero Top Navbar) -->
-<main class="portal-ui" aria-label="<%= brandName %> Spica 门户">
-  <button type="button" class="brand-mark" id="brand-reset" data-ui-interactive aria-label="<%= brandName %>（重置视角）">
-    <%- partial('_partial/icon', { name: 'star', className: 'brand-star' }) %>
+<%# Floating controls: stay in place for the whole journey %>
+<div class="portal-ui">
+  <button type="button" class="brand-mark" id="brand-reset" data-ui-interactive aria-label="<%= brandName %>（回到开场）">
+    <%- partial('_partial/icon', { name: 'mark', className: 'brand-glyph' }) %>
     <span><%= brandName %></span>
   </button>
 
@@ -135,6 +137,83 @@
       <%- partial('_partial/icon', { name: 'triangle' }) %>
     </button>
   </div>
+</div>
+
+<main class="journey" id="journey">
+  <section class="scene scene-opening" id="scene-opening" data-scene="opening">
+    <div class="scene-pin">
+      <div class="scene-body" data-ui-interactive>
+        <h1 class="opening-name"><%= landing.name || (theme.brand && theme.brand.chinese_name) || brandName %></h1>
+        <% if (landing.lead) { %><p class="opening-lead"><% [].concat(landing.lead).forEach(function (part) { %><span><%= part %></span><% }); %></p><% } %>
+        <a class="scene-link" href="#scene-writing" data-scene-jump>往下看 <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene-writing" id="scene-writing" data-scene="writing" data-dock="writing" aria-labelledby="writing-title">
+    <div class="scene-pin">
+      <div class="scene-body" data-ui-interactive>
+        <h2 class="scene-title" id="writing-title">最近写的</h2>
+        <ul class="scene-list">
+          <% recentPosts.forEach(function (p) {
+            var cat = (p.categories && p.categories.length) ? p.categories.first().name : ''; %>
+          <li>
+            <a class="scene-row" href="<%- url_for(p.path) %>">
+              <span class="scene-row-title"><%= p.title %></span>
+              <span class="scene-row-meta"><time datetime="<%= date_xml(p.date) %>"><%= fmtDate(p.date) %></time><% if (cat) { %><span><%= cat %></span><% } %></span>
+            </a>
+          </li>
+          <% }); %>
+        </ul>
+        <a class="scene-link" href="<%- url_for('/archives/') %>">全部 <%= allPosts.length %> 篇 <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <%# No text here: the camera flies through the threads from one star to the other %>
+  <div class="scene scene-weave" data-scene="weave" aria-hidden="true"></div>
+
+  <section class="scene scene-projects" id="scene-projects" data-scene="projects" data-dock="projects" aria-labelledby="projects-title">
+    <div class="scene-pin">
+      <div class="scene-body" data-ui-interactive>
+        <h2 class="scene-title" id="projects-title">做过的东西</h2>
+        <ul class="scene-list">
+          <% allProjects.slice(0, 3).forEach(function (pr) { %>
+          <li class="scene-project">
+            <a class="scene-row" href="<%- pr.hasArticle ? url_for(pr.detailUrl) : (pr.primaryUrl || url_for('/projects/')) %>">
+              <span class="scene-row-title"><%= pr.title %></span>
+              <% if (pr.description) { %><span class="scene-row-desc"><%= pr.description %></span><% } %>
+            </a>
+            <% if (pr.links && pr.links.length) { %>
+            <p class="scene-project-links">
+              <% pr.links.forEach(function (l) { var ext = /^https?:/.test(l.url || ''); %>
+              <a href="<%- ext ? l.url : url_for(l.url) %>"<% if (ext) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= l.text %><% if (ext) { %> <span aria-hidden="true">↗</span><% } %></a>
+              <% }); %>
+            </p>
+            <% } %>
+          </li>
+          <% }); %>
+        </ul>
+        <a class="scene-link" href="<%- url_for('/projects/') %>">全部项目 <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene scene-closing" id="scene-closing" data-scene="closing" data-dock="about" aria-labelledby="closing-title">
+    <div class="scene-pin">
+      <div class="scene-body" data-ui-interactive>
+        <h2 class="closing-title" id="closing-title"><% (landing.closing_title || [brandName]).forEach(function (part) { %><span><%= part %></span><% }); %></h2>
+        <% if (landing.closing_text) { %><p class="closing-text"><% [].concat(landing.closing_text).forEach(function (part) { %><span><%= part %></span><% }); %></p><% } %>
+        <p class="closing-links">
+          <a href="<%- url_for('/about/') %>">关于我</a>
+          <% (theme.social || []).forEach(function (so) { var ext = /^https?:/.test(so.url || ''); %>
+          <a href="<%- so.url %>"<% if (ext) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= so.name %></a>
+          <% }); %>
+          <a href="<%- url_for('/atom.xml') %>">RSS</a>
+        </p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script type="application/json" id="spica-portal-data"><%- portalJson %></script>

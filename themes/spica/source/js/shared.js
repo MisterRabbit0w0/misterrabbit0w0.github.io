@@ -1,9 +1,9 @@
 /**
  * Spica Shared Runtime
  * - Light / Dark / System theme engine with circular View Transition ripple + theme-color sync
- * - Spica Orbit favicon linkage (native loading spinner catch, navigation spin-up,
- *   tab sleep/wake, theme toggle turn, and post reading progress ring)
- * - Pure-portal Spica Cosmos controller (sliding spring dock pill, desktop multi-level
+ * - Living favicon: the mark's four ribbons weave in on load, sakura runs round them on navigation
+ *   and theme change and fills them as a post is read, and the mark greys while the tab sleeps
+ * - Landing journey controller (scroll-driven camera, sliding spring dock pill, desktop multi-level
  *   Writing menu with open delay + close delay + Safe Triangle, intent-revealed controls,
  *   and seamless dive navigation into Hexo inner pages)
  * - Inner page enhancements: code block copy buttons, image lightbox, reading progress,
@@ -220,7 +220,16 @@
     document.startViewTransition(run);
   }
 
-  /* ── Spica A3 Twin-Star 3D Favicon Linkage (64x64 Canvas PNG for reliable Chrome tab repaints) ── */
+  /* ── Living favicon (64x64 canvas PNG for reliable Chrome tab repaints) ── */
+  // The mark's ribbons on a 32px grid (SpicaJourney.markPieces, same paths as favicon.svg), in the order
+  // sakura runs round them: down the right, along the foot, up the left, along the top
+  var MARK_RIBBONS = [
+    { d: 'M17.85 5.74L23.18 0.4L23.18 7.79L17.85 7.79ZM17.85 15.18L23.18 15.18L23.18 31.6L17.85 26.26Z', upright: true, forward: true },
+    { d: 'M26.26 17.85L31.6 23.18L24.21 23.18L24.21 17.85ZM16.82 17.85L16.82 23.18L0.4 23.18L5.74 17.85Z', upright: false, forward: false },
+    { d: 'M14.15 5.74L8.82 0.4L8.82 16.82L14.15 16.82ZM14.15 24.21L8.82 24.21L8.82 31.6L14.15 26.26Z', upright: true, forward: false },
+    { d: 'M26.26 14.15L31.6 8.82L15.18 8.82L15.18 14.15ZM7.79 14.15L7.79 8.82L0.4 8.82L5.74 14.15Z', upright: false, forward: true }
+  ];
+
   function createFaviconController() {
     var linkEl = document.getElementById('spica-favicon');
     var noop = {
@@ -236,101 +245,46 @@
     if (isSafari) return noop;
 
     var canvas = document.createElement('canvas');
-    var starCanvas = document.createElement('canvas');
-    if (!canvas.getContext || !starCanvas.getContext) return noop;
+    if (!canvas.getContext) return noop;
     var SIZE = 64;
     var SCALE = SIZE / 32; // 2x Retina coordinate scale
     canvas.width = SIZE;
     canvas.height = SIZE;
-    starCanvas.width = SIZE;
-    starCanvas.height = SIZE;
     var ctx = canvas.getContext('2d');
-    var sctx = starCanvas.getContext('2d');
-    if (!ctx || !sctx) return noop;
+    if (!ctx) return noop;
 
     // Purge any competing static rel="icon" / "shortcut icon" tags so Chrome never overrides our dynamic icon
     Array.prototype.slice.call(document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')).forEach(function (el) {
       if (el !== linkEl && el.parentNode) el.parentNode.removeChild(el);
     });
 
-    var CX = 15.8;
-    var CY = 16.4;
-    var REST_RX = 13.4;
-    var REST_RY = 4.4;
-    var TILT_DEG = -30;
-    var TILT_RAD = (TILT_DEG * Math.PI) / 180;
-    var CT = Math.cos(TILT_RAD);
-    var ST = Math.sin(TILT_RAD);
-    var FRONT_START = 44;
-    var FRONT_END = 184;
-    var BACK_START = 184;
-    var BACK_END = 302;
-    var TOTAL_SWEEP = BACK_END - FRONT_START; // 258 deg flanking Spica B
-    var B_DEG = -16;
     var FRAME_MS = 60; // ~16fps tuned to avoid Chrome tab-strip mutation throttling
 
-    function springOut(u) {
-      if (u <= 0) return 0;
-      if (u >= 1) return 1;
-      return 1 - Math.exp(-6.2 * u) * Math.cos(Math.PI * 1.65 * u);
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
     }
 
-    function wFront(u) {
-      return 0.32 + 0.42 * u + 1.12 * Math.sin(Math.pow(u, 0.9) * Math.PI);
+    function easeInOut(t) {
+      return t * t * (3 - 2 * t);
     }
 
-    function wBack(u) {
-      return 0.74 * (1 - 0.50 * u);
-    }
+    var ribbons = MARK_RIBBONS.map(function (r) {
+      return { path: new Path2D(r.d), upright: r.upright, forward: r.forward };
+    });
 
-    function wGap(u) {
-      return 1.75 + 0.35 * u + 1.35 * Math.sin(u * Math.PI);
-    }
-
-    function ellipsePt(rx, ry, deg) {
-      var a = (deg * Math.PI) / 180;
-      var x0 = rx * Math.cos(a);
-      var y0 = ry * Math.sin(a);
-      return [CX + x0 * CT - y0 * ST, CY + x0 * ST + y0 * CT];
-    }
-
-    function traceStar(c, rx, ry, ax, ay, bx, by) {
-      c.beginPath();
-      c.moveTo(0, -ry);
-      c.bezierCurveTo(ax, -by, bx, -ay, rx, 0);
-      c.bezierCurveTo(bx, ay, ax, by, 0, ry);
-      c.bezierCurveTo(-ax, by, -bx, ay, -rx, 0);
-      c.bezierCurveTo(-bx, -ay, -ax, -by, 0, -ry);
-      c.closePath();
-    }
-
-    function traceRibbon(c, rx, ry, a1, a2, wFn, steps) {
-      var N = steps || 32;
-      var out = [];
-      var inn = [];
-      for (var i = 0; i <= N; i++) {
-        var u = i / N;
-        var a = ((a1 + (a2 - a1) * u) * Math.PI) / 180;
-        var nx0 = Math.cos(a) / rx;
-        var ny0 = Math.sin(a) / ry;
-        var nl = Math.hypot(nx0, ny0) || 1;
-        var ux = nx0 / nl;
-        var uy = ny0 / nl;
-        var hw = 0.5 * wFn(u);
-        var px = rx * Math.cos(a);
-        var py = ry * Math.sin(a);
-        var ox0 = px + ux * hw;
-        var oy0 = py + uy * hw;
-        var ix0 = px - ux * hw;
-        var iy0 = py - uy * hw;
-        out.push([CX + ox0 * CT - oy0 * ST, CY + ox0 * ST + oy0 * CT]);
-        inn.push([CX + ix0 * CT - iy0 * ST, CY + ix0 * ST + iy0 * CT]);
-      }
-      c.beginPath();
-      c.moveTo(out[0][0], out[0][1]);
-      for (var j = 1; j <= N; j++) c.lineTo(out[j][0], out[j][1]);
-      for (var k = N; k >= 0; k--) c.lineTo(inn[k][0], inn[k][1]);
-      c.closePath();
+    /** Fill one ribbon between two points along its run (0..1). */
+    function fillRibbon(ribbon, from, to, colour) {
+      if (to - from < 0.004) return;
+      var at = 32 * (ribbon.forward ? from : 1 - to);
+      var size = 32 * (to - from);
+      ctx.save();
+      ctx.beginPath();
+      if (ribbon.upright) ctx.rect(0, at, 32, size);
+      else ctx.rect(at, 0, size, 32);
+      ctx.clip();
+      ctx.fillStyle = colour;
+      ctx.fill(ribbon.path);
+      ctx.restore();
     }
 
     function quantizeRatio(ratio) {
@@ -362,130 +316,47 @@
       lastSig: ''
     };
 
+    /**
+     * drawn: how far the ribbons have woven in (0..1); run: where sakura starts on its way round
+     * (0 and 1 are its resting place); turn: quarter turns of the mark; progress: share of a post read
+     */
     function renderFrame(params) {
       var d = state.darkChrome;
       var sleep = !!params.sleep;
       var ink = sleep ? (d ? '#8E8899' : '#8A868E') : (d ? '#F6F3F8' : '#181818');
-      var accent = sleep ? (d ? '#8E8899' : '#8A868E') : (d ? '#FA9FC7' : '#B92B73');
+      var accent = sleep ? ink : (d ? '#FA9FC7' : '#B92B73');
+      var drawn = params.drawn !== undefined ? params.drawn : 1;
+      var run = params.run || 0;
+      var turn = params.turn || 0;
+      var prog = params.showProgress ? state.progress : 0;
 
-      var rx = params.rx !== undefined ? params.rx : REST_RX;
-      var ry = params.ry !== undefined ? params.ry : REST_RY;
-      var dotParam = params.dotParam !== undefined ? params.dotParam : B_DEG;
-      var starScale = params.starScale !== undefined ? params.starScale : (sleep ? 0.90 : 1);
-      var starRot = params.starRot !== undefined ? params.starRot : 0;
-      var starOp = params.starOp !== undefined ? params.starOp : (sleep ? 0.54 : 1);
-      var bScale = params.bScale !== undefined ? params.bScale : (sleep ? 0.86 : 1);
-      var bRot = params.bRot !== undefined ? params.bRot : 0;
-      var bOp = params.bOp !== undefined ? params.bOp : (sleep ? 0.52 : 1);
-
-      var prog = params.progress !== undefined
-        ? params.progress
-        : (params.showProgress ? state.progress : 0);
-      var hasProg = prog > 0.005;
-
-      var defaultBackOp = sleep ? 0.18 : (hasProg ? (d ? 0.20 : 0.16) : (d ? 0.40 : 0.34));
-      var defaultFrontOp = sleep ? 0.30 : (hasProg ? (d ? 0.20 : 0.16) : (d ? 0.84 : 0.78));
-      var backOp = params.backOp !== undefined ? params.backOp : defaultBackOp;
-      var frontOp = params.frontOp !== undefined ? params.frontOp : defaultFrontOp;
-      var ribbonColor = params.ribbonAccent ? accent : ink;
-
-      var sig = [
-        d ? 1 : 0, sleep ? 1 : 0, rx.toFixed(2), ry.toFixed(2), dotParam.toFixed(1),
-        starScale.toFixed(3), starRot.toFixed(1), bScale.toFixed(3), bRot.toFixed(1),
-        backOp.toFixed(2), frontOp.toFixed(2), params.ribbonAccent ? 1 : 0,
-        hasProg ? prog.toFixed(3) : '0'
-      ].join('|');
+      var sig = [d ? 1 : 0, sleep ? 1 : 0, drawn.toFixed(3), run.toFixed(3), turn.toFixed(3), prog.toFixed(3)].join('|');
       if (sig === state.lastSig) return null;
       state.lastSig = sig;
 
-      // Clear and set 2x Retina coordinate transform (32x32 -> 64x64)
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
       ctx.clearRect(0, 0, 32, 32);
-
-      // 1. Back orbital ribbon (behind Spica A)
-      ctx.save();
-      ctx.globalAlpha = backOp;
-      ctx.fillStyle = ribbonColor;
-      traceRibbon(ctx, rx, ry, BACK_START, BACK_END, wBack, 24);
-      ctx.fill();
-      ctx.restore();
-
-      // 1b. Sakura progress back ribbon (when reading > 54%, past left bend 184 deg)
-      var endDeg = hasProg ? FRONT_START + TOTAL_SWEEP * Math.min(1, prog) : FRONT_START;
-      if (hasProg && endDeg > BACK_START + 0.5) {
-        var bFrac = (endDeg - BACK_START) / (BACK_END - BACK_START);
-        ctx.save();
-        ctx.globalAlpha = sleep ? 0.34 : 0.92;
-        ctx.fillStyle = accent;
-        traceRibbon(ctx, rx, ry, BACK_START, endDeg, function (u) {
-          return wBack(u * bFrac) + 0.24;
-        }, Math.max(8, Math.round(24 * bFrac)));
-        ctx.fill();
-        ctx.restore();
+      ctx.globalAlpha = sleep ? 0.6 : 1;
+      if (turn) {
+        var fit = 1 - 0.1 * Math.sin(turn * Math.PI); // keeps the tips inside the canvas on the way round
+        ctx.translate(16, 16);
+        ctx.rotate(turn * Math.PI / 2);
+        ctx.scale(fit, fit);
+        ctx.translate(-16, -16);
       }
 
-      // 2. Sculpted Spica A star on scratch canvas with optical crossover gap carved via destination-out
-      sctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-      sctx.clearRect(0, 0, 32, 32);
-      sctx.save();
-      sctx.globalCompositeOperation = 'source-over';
-      sctx.globalAlpha = starOp;
-      sctx.fillStyle = ink;
-      sctx.translate(15.4, 16.0);
-      if (Math.abs(starRot) > 0.05) sctx.rotate((starRot * Math.PI) / 180);
-      if (Math.abs(starScale - 1) > 0.002) sctx.scale(starScale, starScale);
-      traceStar(sctx, 7.3, 10.1, 0.60, 0.80, 2.20, 2.82);
-      sctx.fill();
-      sctx.restore();
-
-      sctx.save();
-      sctx.globalCompositeOperation = 'destination-out';
-      sctx.fillStyle = '#000';
-      traceRibbon(sctx, rx, ry, FRONT_START - 2, FRONT_END + 2, wGap, 32);
-      sctx.fill();
-      sctx.restore();
-
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(starCanvas, 0, 0);
-      ctx.restore();
-
-      // 3. Foreground tapered orbital ribbon (sweeping in front of Spica A)
-      ctx.save();
-      ctx.globalAlpha = frontOp;
-      ctx.fillStyle = ribbonColor;
-      traceRibbon(ctx, rx, ry, FRONT_START, FRONT_END, wFront, 32);
-      ctx.fill();
-      ctx.restore();
-
-      // 3b. Sakura progress front ribbon (clearly legible at 16x16 in Chrome tabs)
-      if (hasProg) {
-        var fEnd = Math.min(FRONT_END, endDeg);
-        if (fEnd > FRONT_START + 0.5) {
-          var fFrac = (fEnd - FRONT_START) / (FRONT_END - FRONT_START);
-          ctx.save();
-          ctx.globalAlpha = sleep ? 0.40 : 1.0;
-          ctx.fillStyle = accent;
-          traceRibbon(ctx, rx, ry, FRONT_START, fEnd, function (u) {
-            return wFront(u * fFrac) + 0.24;
-          }, Math.max(8, Math.round(32 * fFrac)));
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      // 4. Companion sakura starlet Spica B
-      var bPt = ellipsePt(rx, ry, dotParam);
-      ctx.save();
-      ctx.globalAlpha = bOp;
-      ctx.fillStyle = accent;
-      ctx.translate(bPt[0], bPt[1]);
-      if (Math.abs(bRot) > 0.05) ctx.rotate((bRot * Math.PI) / 180);
-      if (Math.abs(bScale - 1) > 0.002) ctx.scale(bScale, bScale);
-      traceStar(ctx, 3.45, 3.95, 0.40, 0.46, 1.22, 1.38);
-      ctx.fill();
-      ctx.restore();
-
+      // Sakura rests on the first ribbon and covers the other three as the post is read
+      var length = 0.25 + 0.75 * prog;
+      ribbons.forEach(function (ribbon, i) {
+        var end = clamp01(drawn * 2.2 - i * 0.4);
+        var lap = run + length > 1 && run * 4 >= i + 1 ? 1 : 0;
+        var from = Math.min(end, clamp01((run - lap) * 4 - i));
+        var to = Math.min(end, clamp01((run + length - lap) * 4 - i));
+        fillRibbon(ribbon, 0, from, ink);
+        fillRibbon(ribbon, from, to, accent);
+        fillRibbon(ribbon, to, end, ink);
+      });
+      ctx.globalAlpha = 1;
       return canvas.toDataURL('image/png');
     }
 
@@ -567,92 +438,39 @@
           state.progress = curBucket / 25;
           if (curBucket === 25) state.completedOnce = true;
         }
-        var d = state.darkChrome;
-        var s = springOut(t);
-        var e = 1 - Math.pow(1 - t, 2);
-        var targetP = state.progress;
-        var hasProg = targetP > 0.005;
-
-        // End opacities match renderIdle() identically -> ZERO jump on settle at any scroll %!
-        var endBackOp = hasProg ? (d ? 0.20 : 0.16) : (d ? 0.40 : 0.34);
-        var endFrontOp = hasProg ? (d ? 0.20 : 0.16) : (d ? 0.84 : 0.78);
-        var startBackOp = d ? 0.56 : 0.50;
-        var startFrontOp = d ? 0.90 : 0.84;
-
+        // Ends on exactly the frame renderIdle() draws, so nothing jumps
         return {
-          rx: 12.2 + (REST_RX - 12.2) * s,
-          ry: Math.max(3.6, 12.2 + (REST_RY - 12.2) * s),
-          dotParam: B_DEG - 180 * (1 - s),
-          starScale: 0.74 + 0.26 * s,
-          starRot: -20 * (1 - s),
-          bRot: 180 * (1 - s),
-          backOp: startBackOp + (endBackOp - startBackOp) * e,
-          frontOp: startFrontOp + (endFrontOp - startFrontOp) * e,
-          progress: hasProg ? targetP * Math.min(1, Math.max(0, s)) : 0
+          drawn: 1 - 0.85 * Math.pow(1 - t, 2.4), // never a blank icon
+          showProgress: true
         };
       });
     }
 
     function spinUp(durationMs) {
       if (motionReduced() || state.sleeping) return;
-      var dur = durationMs || 220;
-      runOneShot('spinup', dur, function (t) {
-        var easeIn = t * t;
-        return {
-          rx: REST_RX + (12.2 - REST_RX) * easeIn,
-          ry: REST_RY + (11.2 - REST_RY) * easeIn,
-          dotParam: B_DEG + 145 * easeIn,
-          starScale: 1 - 0.18 * easeIn,
-          starRot: 24 * easeIn,
-          bRot: 120 * easeIn,
-          backOp: 0.40 + 0.32 * easeIn,
-          frontOp: 0.84 + 0.12 * easeIn,
-          ribbonAccent: true,
-          progress: 0
-        };
+      runOneShot('spinup', durationMs || 220, function (t) {
+        return { run: 0.25 + 0.75 * t * t };
       }, function () {
-        // Hold unfolded launch silhouette briefly while browser takes over with native spinner
+        // Hold the last frame while the browser takes over with its native spinner
       });
     }
 
     function wake() {
       runOneShot('wake', 340, function (t) {
-        var s = springOut(t);
-        var pulse = Math.sin(t * Math.PI);
-        return {
-          starRot: -24 * (1 - s),
-          starScale: 1 + 0.06 * pulse,
-          bScale: 1 + 0.22 * pulse,
-          bRot: 180 * (1 - s),
-          showProgress: true
-        };
+        return { drawn: 0.45 + 0.55 * easeInOut(t), showProgress: true };
       });
     }
 
     function pulseTheme() {
-      runOneShot('theme', 380, function (t) {
-        var s = springOut(t);
-        var pulse = Math.sin(t * Math.PI);
-        return {
-          starRot: 180 * s,
-          starScale: 1 + 0.06 * pulse,
-          bScale: 1 + 0.16 * pulse,
-          bRot: -180 * s,
-          showProgress: true
-        };
+      runOneShot('theme', 520, function (t) {
+        return { run: easeInOut(t) };
       });
     }
 
+    // A quarter turn lands the finished mark on itself
     function pulseComplete() {
-      runOneShot('complete', 380, function (t) {
-        var s = springOut(t);
-        var pulse = Math.sin(t * Math.PI);
-        return {
-          starScale: 1 + 0.07 * pulse,
-          bScale: 1 + 0.30 * pulse,
-          bRot: 180 * s,
-          showProgress: true
-        };
+      runOneShot('complete', 420, function (t) {
+        return { turn: t < 1 ? easeInOut(t) : 0, showProgress: true };
       });
     }
 
@@ -715,18 +533,7 @@
       }
       if (!motionReduced() && !state.sleeping) {
         stopAnim();
-        commit({
-          rx: 12.6,
-          ry: 9.2,
-          dotParam: B_DEG + 95,
-          starScale: 0.86,
-          starRot: 18,
-          bRot: 90,
-          backOp: 0.62,
-          frontOp: 0.92,
-          ribbonAccent: true,
-          progress: 0
-        });
+        commit({ run: 0.25 });
       }
     });
 
@@ -819,7 +626,7 @@
         document.body.classList.remove('is-diving');
         engine.setDive(false);
         engine.setDestinationIntent(null);
-        movePillTo(null);
+        restPill();
         if (typeof engine.setGlassMenu === 'function') engine.setGlassMenu(null, { visible: false });
         if (typeof engine.setGlassAux === 'function') engine.setGlassAux(null, { visible: false });
       }
@@ -899,8 +706,15 @@
       }
     }
 
+    // At rest the lens sits on the destination the current scene belongs to
+    var hereEl = null;
+    function restPill() {
+      movePillTo(hereEl);
+    }
+
     function setAuxGlass(el, opts) {
       activeAuxEl = el || null;
+      if (!el && !activePillEl && !menuOpen) restPill();
       if (el && !menuOpen && activePillEl) {
         movePillTo(null);
       }
@@ -948,7 +762,7 @@
     if (dock) {
       dock.addEventListener('pointerleave', function () {
         if (!menuOpen && !pressedDockEl) {
-          movePillTo(null);
+          restPill();
           engine.setDestinationIntent(null);
         }
       });
@@ -1202,7 +1016,7 @@
       clearTimeout(closeTimer);
       closeTimer = setTimeout(function () {
         closeMenuImmediate();
-        movePillTo(null);
+        restPill();
         engine.setDestinationIntent(null);
       }, CLOSE_DELAY);
     }
@@ -1271,7 +1085,7 @@
           setTimeout(function () {
             if (menuOpen && !dockWrap.contains(document.activeElement)) {
               closeMenuImmediate(false);
-              movePillTo(null);
+              restPill();
               engine.setDestinationIntent(null);
             }
           }, 0);
@@ -1334,7 +1148,93 @@
     }, { passive: true });
 
     var brandReset = document.getElementById('brand-reset');
-    if (brandReset) brandReset.addEventListener('click', function () { engine.resetOrbit(); });
+    if (brandReset) {
+      brandReset.addEventListener('click', function () {
+        engine.resetOrbit();
+        window.scrollTo({ top: 0, behavior: motionReduced() ? 'auto' : 'smooth' });
+      });
+    }
+
+    initJourney();
+
+    /* Page scroll -> camera position, text visibility and dock state */
+    function initJourney() {
+      var journey = window.SpicaJourney;
+      var scenes = Array.from(document.querySelectorAll('.journey .scene'));
+      if (!journey || !scenes.length) return;
+      var bodies = scenes.map(function (el) { return el.querySelector('.scene-body'); });
+      var anchors = [];
+      var instantUntil = performance.now() + 600;   // the browser may still be restoring scroll
+
+      function measure() {
+        var vh = window.innerHeight;
+        var max = document.documentElement.scrollHeight - vh;
+        anchors = scenes.map(function (el) {
+          var top = el.getBoundingClientRect().top + window.scrollY;
+          var start = Math.min(top, max - 1);
+          return { start: start, end: Math.max(start, Math.min(top + el.offsetHeight - vh, max)) };
+        });
+      }
+
+      function present(s) {
+        var lead = null;
+        var leadShown = 0;
+        if (motionReduced()) {
+          lead = bodies[Math.round(s)] || null;
+          leadShown = 1;
+        } else {
+          bodies.forEach(function (el, i) {
+            if (!el) return;
+            var d = Math.max(0, Math.min(1, (Math.abs(s - i) - 0.10) / 0.24));
+            var shown = 1 - d * d * (3 - 2 * d);
+            el.style.opacity = shown.toFixed(3);
+            el.style.pointerEvents = shown < 0.05 ? 'none' : '';   // faded text must not block dragging
+            if (shown > leadShown) { lead = el; leadShown = shown; }
+          });
+        }
+        if (typeof engine.setTextShade === 'function') {
+          engine.setTextShade(lead ? lead.getBoundingClientRect() : null, leadShown);
+        }
+        var near = Math.round(s);
+        var key = Math.abs(s - near) < 0.34 && scenes[near] ? scenes[near].dataset.dock : null;
+        var next = key && dock ? dock.querySelector('[data-nav="' + key + '"]') : null;
+        if (next === hereEl) return;
+        var resting = !activePillEl || activePillEl === hereEl;
+        if (hereEl) hereEl.classList.remove('is-here');
+        hereEl = next;
+        if (hereEl) hereEl.classList.add('is-here');
+        if (resting && !menuOpen && !pressedDockEl && !activeAuxEl) restPill();
+      }
+
+      function follow(instant) {
+        var s = journey.scrollToJourney(window.scrollY, anchors);
+        engine.setJourney(s, instant || performance.now() < instantUntil);
+        present(engine.isRendering() ? engine.s : s);   // text boxes move with every scroll event
+      }
+
+      engine.onJourney = present;
+      measure();
+      follow(true);
+      present(journey.scrollToJourney(window.scrollY, anchors));
+      window.addEventListener('scroll', function () { follow(false); }, { passive: true });
+      window.addEventListener('resize', function () { measure(); follow(false); }, { passive: true });
+      window.addEventListener('pageshow', function () { measure(); follow(true); });
+      onFontsSettled(function () { measure(); follow(false); });
+
+      document.getElementById('journey').addEventListener('click', function (e) {
+        var a = e.target.closest('a[href]');
+        if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (a.hasAttribute('data-scene-jump')) {
+          var goal = document.querySelector(a.getAttribute('href'));
+          if (!goal) return;
+          e.preventDefault();
+          goal.scrollIntoView({ behavior: motionReduced() ? 'auto' : 'smooth' });
+        } else if (a.origin === window.location.origin && !a.target && !/\.xml$/.test(a.pathname)) {
+          e.preventDefault();
+          navigateWithDive(a.href);
+        }
+      });
+    }
 
     var auxTargets = [];
     if (brandReset) auxTargets.push(brandReset);

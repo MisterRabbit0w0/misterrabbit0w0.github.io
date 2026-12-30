@@ -4,7 +4,7 @@
 //
 // {% spoiler %}剧透内容{% endspoiler %}                行内模糊条，hover / 键盘聚焦显形
 // {% dialogue 角色名 %}台词{% enddialogue %}            台词行：粉色角色签 + 内容（支持 markdown）
-// {% rating 4.5 %}                                      五星评分（spica 四角闪星，0.5 步进）
+// {% rating 4.5 %}                                      五星评分（八角星，0.5 步进）
 // {% linkcard url | 标题 | 描述 %}                      外链书签卡，标题、描述可省略
 // {% gallery 2 可选说明 %} ![a](..) ![b](..) {% endgallery %}  图组网格（2 或 3 列，移动端降列）
 
@@ -32,8 +32,8 @@ hexo.extend.tag.register('dialogue', function (args, content) {
   return out;
 }, { ends: true });
 
-/* 评分：底排五枚空星 + 顶排实心星按百分比裁切，与星图封面共用同一枚四角闪星 */
-var SPICA_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 Q12 12 22 12 Q12 12 12 22 Q12 12 2 12 Q12 12 12 2 Z"/></svg>';
+/* 评分：底排五枚空星 + 顶排实心星按百分比裁切；星是圆的，与落地页的星体和品牌标识一致 */
+var SPICA_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 1.5 12 6.3 16.8 1.5V7.2H22.5L17.7 12 22.5 16.8H16.8V22.5L12 17.7 7.2 22.5V16.8H1.5L6.3 12 1.5 7.2H7.2Z"/></svg>';
 
 hexo.extend.tag.register('rating', function (args) {
   var score = parseFloat(args[0]);
