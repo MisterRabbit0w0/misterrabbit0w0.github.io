@@ -178,11 +178,6 @@
   --lg-shadow-md: 0 0 0 0.5px oklch(0.06 0.015 296 / 0.58), 0 16px 38px oklch(0.06 0.015 296 / 0.44);
 }
 
-/* Smooth cross-document navigation where supported */
-@view-transition {
-  navigation: auto;
-}
-
 /* Circular theme-switch reveal */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -313,6 +308,25 @@ summary:focus-visible,
   stroke-linejoin: round;
 }
 
+/* The mark: an eight-pointed star woven from four ribbons (outline from SpicaJourney.markPieces) */
+.ic svg.mark {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  stroke: none;
+  transition: transform var(--dur-jelly) var(--ease-jelly);
+}
+
+.mark .sakura {
+  fill: var(--mark-accent, var(--accent));
+}
+
+/* A quarter turn lands the star on itself; only the sakura ribbon changes place */
+a:hover > .ic > .mark,
+button:hover > .ic > .mark {
+  transform: rotate(90deg);
+}
+
 /* ── Liquid Glass Traveling Lens & Tactile Control Primitives ── */
 
 .lg-lens {
@@ -418,17 +432,8 @@ summary:focus-visible,
   transition: background-color var(--dur-fast) var(--ease-calm), color var(--dur-fast) var(--ease-calm);
 }
 
-.inner-brand .ic {
-  color: var(--accent);
-  transition: transform var(--dur-jelly) var(--ease-jelly);
-}
-
 .inner-brand:hover {
   background: var(--surface-hover);
-}
-
-.inner-brand:hover .ic {
-  transform: rotate(180deg) scale(1.08);
 }
 
 .inner-links {

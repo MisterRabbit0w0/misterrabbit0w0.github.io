@@ -6,24 +6,29 @@
    ========================================================================== */
 
 /* ══════════════════════════════════════════════════════════════════════════
-   1. PURE-PORTAL HOMEPAGE (100dvh Living Spica Cosmos Stage)
+   1. LANDING JOURNEY (one fixed WebGL2 stage, scroll-driven camera)
    ══════════════════════════════════════════════════════════════════════════ */
 
 body.is-portal {
   background: var(--portal-bg);
   color: var(--portal-ink);
-  overflow: hidden;
+  overflow-x: clip;
   user-select: none;
   -webkit-user-select: none;
 }
 
+/* lvh keeps the canvas still while a phone's address bar slides away */
 .stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   background: var(--portal-bg);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 body.is-dragging .stage {
@@ -67,6 +72,219 @@ body.is-diving .portal-ui {
   pointer-events: none;
 }
 
+/* ── Scenes: text pins while the camera holds, then hands the screen back ── */
+.journey {
+  position: relative;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-calm);
+}
+
+body.is-diving .journey {
+  opacity: 0;
+}
+
+.scene-opening  { height: 125svh; }
+.scene-writing  { height: 175svh; }
+.scene-weave    { height: 100svh; }
+.scene-projects { height: 175svh; }
+.scene-closing  { height: 100svh; }
+
+.scene-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  padding: var(--sp-24) max(var(--sp-24), 7vw) 132px;
+}
+
+.scene-body {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  text-shadow: 0 0 22px oklch(0.10 0.025 296 / 0.85);
+}
+
+.scene-opening .scene-pin  { align-items: flex-end; }
+.scene-writing .scene-pin  { align-items: center; justify-content: flex-end; }
+.scene-projects .scene-pin { align-items: center; }
+.scene-closing .scene-pin  { align-items: flex-end; justify-content: center; }
+
+.scene-writing .scene-body,
+.scene-projects .scene-body {
+  width: min(480px, 40vw);
+}
+
+.opening-name {
+  font-family: var(--font-semibold);
+  font-weight: 600;
+  font-size: clamp(76px, 9.4vw, 148px);
+  line-height: 1.08;
+  /* Maple Mono sets Hanzi on a 1.2em advance; pull display sizes back together */
+  letter-spacing: -0.10em;
+  margin-left: -0.10em;
+}
+
+.opening-lead {
+  margin-top: var(--sp-5);
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--portal-ink-soft);
+}
+
+.scene-title {
+  font-family: var(--font-semibold);
+  font-weight: 600;
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.3;
+  letter-spacing: -0.08em;
+}
+
+.scene-list {
+  list-style: none;
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.scene-row {
+  display: block;
+  padding: var(--sp-3) 0;
+}
+
+.scene-row-title {
+  font-family: var(--font-medium);
+  font-weight: 500;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--portal-ink);
+  /* A thread is drawn under the title on hover */
+  background: linear-gradient(var(--portal-accent), var(--portal-accent)) 0 100% / 0 1px no-repeat;
+  padding-bottom: 3px;
+  transition:
+    color var(--dur-fast) var(--ease-calm),
+    background-size var(--dur-snappy) var(--ease-calm);
+}
+
+.scene-row:hover .scene-row-title,
+.scene-row:focus-visible .scene-row-title {
+  color: var(--portal-accent);
+  background-size: 100% 1px;
+}
+
+.scene-row-meta {
+  display: flex;
+  gap: var(--sp-5);
+  margin-top: var(--sp-1);
+  font-size: 13px;
+  color: var(--portal-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-row-desc {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--portal-ink-soft);
+  text-wrap: pretty;
+}
+
+.scene-project + .scene-project {
+  margin-top: var(--sp-5);
+}
+
+.scene-project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-6);
+  font-size: 14px;
+}
+
+.scene-link,
+.scene-project-links a,
+.closing-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 40px;
+  font-family: var(--font-medium);
+  font-weight: 500;
+  color: var(--portal-ink-soft);
+  transition: color var(--dur-fast) var(--ease-calm);
+}
+
+.scene-link {
+  margin-top: var(--sp-5);
+  font-size: 15px;
+  color: var(--portal-accent);
+}
+
+.scene-link span {
+  transition: transform var(--dur-base) var(--ease-calm);
+}
+
+.scene-link:hover span { transform: translateX(4px); }
+.scene-link[data-scene-jump]:hover span { transform: translateY(3px); }
+
+.scene-link:hover,
+.scene-project-links a:hover,
+.closing-links a:hover {
+  color: var(--portal-ink);
+}
+
+.scene-closing .scene-body {
+  text-align: center;
+  padding-bottom: 5svh;
+}
+
+.opening-lead span {
+  display: inline-block;
+}
+
+.closing-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--sp-8);
+  font-size: 15px;
+}
+
+/* Portrait screens: subject above, text below (matches PORTRAIT in spica-journey.js) */
+@media (max-aspect-ratio: 1/1) {
+  .scene-writing .scene-pin,
+  .scene-projects .scene-pin {
+    align-items: flex-end;
+    justify-content: flex-start;
+  }
+
+  .scene-writing .scene-body,
+  .scene-projects .scene-body {
+    width: min(100%, 560px);
+  }
+}
+
+/* Short windows: let long scenes flow instead of pinning them */
+@media (max-height: 620px) {
+  .scene-pin {
+    position: static;
+    height: auto;
+    min-height: 100svh;
+  }
+}
+
+/* Phones held sideways: the star fills the height, so the links sit just above the dock */
+@media (max-height: 480px) {
+  .scene-closing .scene-pin {
+    padding-bottom: 94px;
+  }
+
+  .scene-closing .scene-body {
+    padding-bottom: 0;
+  }
+}
+
 /* Top-left floating author signature */
 .brand-mark {
   position: fixed;
@@ -91,9 +309,8 @@ body.is-diving .portal-ui {
     transform var(--dur-snappy) var(--ease-snappy);
 }
 
-.brand-star {
-  color: var(--portal-accent);
-  transition: transform var(--dur-jelly) var(--ease-jelly);
+.brand-glyph {
+  --mark-accent: var(--portal-accent);
 }
 
 .brand-mark:hover {
@@ -102,10 +319,6 @@ body.is-diving .portal-ui {
 
 body.portal-glass-ready .brand-mark:hover {
   background: transparent;
-}
-
-.brand-mark:hover .brand-star {
-  transform: rotate(180deg) scale(1.08);
 }
 
 .brand-mark:active {
@@ -204,6 +417,10 @@ body.portal-glass-ready .dock-pill {
 .dock-item[aria-expanded="true"] .ic {
   color: var(--portal-accent);
   transform: translateY(-1px);
+}
+
+.dock-item.is-here .ic {
+  color: var(--portal-accent);
 }
 
 .dock-item:active {
@@ -2115,7 +2332,33 @@ body.portal-glass-ready .icon-btn:hover {
    ══════════════════════════════════════════════════════════════════════════ */
 
 @media (max-width: 767px) {
-  /* Portal homepage mobile */
+  /* Landing journey mobile */
+  .scene-pin {
+    padding: var(--sp-20) var(--sp-6) 116px;
+  }
+
+  .opening-lead {
+    font-size: 16px;
+  }
+
+  .scene-list {
+    margin-top: var(--sp-3);
+    gap: 0;
+  }
+
+  .scene-row-title {
+    font-size: 17px;
+  }
+
+  .scene-link {
+    margin-top: var(--sp-2);
+  }
+
+  .closing-links {
+    gap: 0 var(--sp-6);
+  }
+
+  /* Portal controls mobile */
   .brand-mark {
     top: var(--sp-6);
     left: var(--sp-6);
