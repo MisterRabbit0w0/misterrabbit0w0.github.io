@@ -36,13 +36,13 @@
     { s: 2.5, eye: [2.3, 1.8, 2.7],   look: [3.0, 0, 0],    shift: [0.090, 0.010],  focus: 2.9,  aper: 0.130, roll: -0.08, veil: 0.10,  gather: 0, orbit: 0.25, haze: [0.0036, 0.0014, 0.0052], stars: 0.55 },
     { s: 3.0, eye: [7.0, 3.25, 1.5],  look: [3.0, 0, 0],    shift: [0.205, -0.045], focus: 5.6,  aper: 0.165, roll: -0.03, veil: 0.72,  gather: 0, orbit: 0.45, haze: [0.0030, 0.0016, 0.0052], stars: 0.70 },
     { s: 3.5, eye: [4.6, 3.2, 14.0],  look: [0.6, 0, 0],    shift: [0.050, 0.060],  focus: 15.0, aper: 0.150, roll: 0.00,  veil: 0.10,  gather: 0.45, orbit: 0.5, haze: [0.0036, 0.0026, 0.0086], stars: 1.00 },
-    { s: 4.0, eye: [0.0, 2.2, 25.0],  look: [0, 0, 0],      shift: [0.000, 0.150],  focus: 27.0, aper: 0.110, roll: 0.00,  veil: 0.00,  gather: 1, orbit: 0.8,  haze: [0.0030, 0.0025, 0.0086], stars: 1.60 }
+    { s: 4.0, eye: [0.0, 2.2, 25.0],  look: [0, 0, 0],      shift: [0.000, 0.085],  focus: 27.0, aper: 0.110, roll: 0.00,  veil: 0.00,  gather: 1, orbit: 0.8,  haze: [0.0030, 0.0025, 0.0086], stars: 1.60 }
   ];
 
   // Portrait screens put the subject above the text instead of beside it
   var PORTRAIT = {
     shiftX: [0.00, 0.00, -0.10, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00],
-    shiftY: [0.120, 0.120, 0.235, 0.100, 0.020, 0.100, 0.290, 0.150, 0.160],
+    shiftY: [0.120, 0.120, 0.235, 0.100, 0.020, 0.100, 0.290, 0.150, 0.080],
     dist:   [1.18, 1.12, 1.10, 1.00, 1.00, 1.00, 1.10, 1.12, 1.00],
     roll:   [-0.42, -0.20, 0.04, -0.10, -0.26, -0.08, -0.03, -0.10, 0.00]
   };
@@ -315,7 +315,7 @@
     rows.forEach(function (r, i) { curve.set(r, i * n * 4); });
     var attr = new Float32Array(rows.length * 8);
     attrs.forEach(function (a, i) { attr.set(a, i * 8); });
-    return { curve: curve, attr: attr, samples: n, count: rows.length };
+    return { curve: curve, attr: attr, samples: n, count: rows.length, perRibbon: perRibbon };
   }
 
   /** 8 floats per point: x, y, z, w, size, glow, tone, kind (0 = dust riding a thread, 1 = far star) */

@@ -199,13 +199,10 @@
     </div>
   </section>
 
-  <section class="scene scene-closing" id="scene-closing" data-scene="closing" data-dock="about" aria-labelledby="closing-title">
+  <section class="scene scene-closing" id="scene-closing" data-scene="closing" data-dock="about" aria-label="联系方式">
     <div class="scene-pin">
       <div class="scene-body" data-ui-interactive>
-        <h2 class="closing-title" id="closing-title"><% (landing.closing_title || [brandName]).forEach(function (part) { %><span><%= part %></span><% }); %></h2>
-        <% if (landing.closing_text) { %><p class="closing-text"><% [].concat(landing.closing_text).forEach(function (part) { %><span><%= part %></span><% }); %></p><% } %>
         <p class="closing-links">
-          <a href="<%- url_for('/about/') %>">关于我</a>
           <% (theme.social || []).forEach(function (so) { var ext = /^https?:/.test(so.url || ''); %>
           <a href="<%- so.url %>"<% if (ext) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= so.name %></a>
           <% }); %>

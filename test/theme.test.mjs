@@ -371,6 +371,11 @@ test('woven threads run from star A to star B with finite, bounded geometry', ()
       const end = Math.hypot(t.curve[o] - journey.STAR_B[0], t.curve[o + 1], t.curve[o + 2]);
       assert.ok(end < journey.RADIUS_B * 1.6, `thread ${row} misses star B (${end.toFixed(2)})`);
     }
+    // The mark's gaps follow the first and last thread of each of its ribbons
+    for (let k = 0; k < 4; k++) {
+      const seeds = [k * t.perRibbon, (k + 1) * t.perRibbon - 1].map((row) => t.attr[row * 8 + 4] - k * 0.37);
+      assert.ok(Math.abs(seeds[0] + 0.16) < 1e-6 && Math.abs(seeds[1] - 0.16) < 1e-6, `ribbon ${k} edges`);
+    }
     const p = journey.buildPoints(t, mobile);
     assert.ok(p.data.every(Number.isFinite));
   }

@@ -70,10 +70,28 @@
   uniform float u_loose;     // the foreground silk: 1 through the scenes, 0 for the ending
   uniform float u_gather;
 
+  uniform vec4  u_edgeLo;    // rows of the first and last thread of each ribbon of the mark
+  uniform vec4  u_edgeHi;
+
   float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
+  // Every fourth ribbon of the weave becomes the same ribbon of the mark, as sixteen threads.
+  // Returns (which ribbon, its side, lane across it from -1 to 1, where it passes under its neighbour)
+  vec4 markLane(float ribbon, float across) {
+    float k = mod(ribbon, 4.0);
+    float side = k == 0.0 || k == 3.0 ? -1.0 : 1.0;
+    float lane = (floor(across * 16.0) + 0.5) / 8.0 - 1.0 + (fract(across * 16.0) - 0.5) * 0.03;
+    return vec4(k, side, lane, (k < 1.5 ? side : -side) * ${MARK.at.toFixed(4)});
+  }
+  // A ribbon travels as one piece: the seed says which ribbon this is and where across it we are
+  vec2 ribbonOf(float seed) {
+    float ribbon = floor((seed + 0.185) / 0.37);
+    return vec2(ribbon, clamp((seed - ribbon * 0.37) / 0.32 + 0.5, 0.0, 0.999));
+  }
+  float markEnd(float side, float lane) { return 1.0 - ${MARK.half.toFixed(4)} * (1.0 - side * lane); }
+
   // Where a thread rests before anything touches it.
-  // extra = (woven in, sakura ribbon, 0 where it passes under another ribbon, 1 where it crests over one)
+  // extra = (woven in, sakura ribbon, position along the mark's ribbon, 1 where it crests over another)
   vec3 threadRest(vec3 p, float s, vec4 move, out vec4 extra) {
     float loose = step(1.5, move.w);
     // Opposite families counter-rotate around the axis: the weave never stops crossing
@@ -83,31 +101,47 @@
     p.yz *= 1.0 + (1.0 - loose) * 0.045 * sin(u_time * 0.34 - s * 5.0 + move.x * 6.283);
     p += loose * vec3(0.10, 0.16, 0.12) * sin(u_time * vec3(0.21, 0.27, 0.18) + move.x * 6.283 + s * 3.0);
 
-    extra = vec4(0.0, 0.0, 1.0, 0.0);
+    extra = vec4(0.0);
     if (u_gather > 0.0 && loose < 0.5) {
-      // A ribbon travels as one piece: the seed says which ribbon this is and where across it we are
-      float ribbon = floor((move.x + 0.185) / 0.37);
-      float across = clamp((move.x - ribbon * 0.37) / 0.32 + 0.5, 0.0, 0.999);
-      float g = clamp(u_gather * 1.45 - hash1(ribbon + 3.0) * 0.34 - across * 0.11, 0.0, 1.0);
+      vec2 rib = ribbonOf(move.x);
+      float g = clamp(u_gather * 1.45 - hash1(rib.x + 3.0) * 0.34 - rib.y * 0.11, 0.0, 1.0);
       g = g * g * (3.0 - 2.0 * g);
 
-      // Every fourth ribbon of the weave becomes the same ribbon of the mark, as sixteen threads
-      float k = mod(ribbon, 4.0);
-      float side = k == 0.0 || k == 3.0 ? -1.0 : 1.0;
-      bool upright = k < 1.5;
-      float lane = (floor(across * 16.0) + 0.5) / 8.0 - 1.0 + (fract(across * 16.0) - 0.5) * 0.03;
-      float end = 1.0 - ${MARK.half.toFixed(4)} * (1.0 - side * lane);
-      float along = (s * 2.0 - 1.0) * end;
-      float under = (upright ? side : -side) * ${MARK.at.toFixed(4)};
+      vec4 m = markLane(rib.x, rib.y);
+      float along = (s * 2.0 - 1.0) * markEnd(m.y, m.z);
       // It bends below one neighbour and above the other
-      float dive = (along - under) / 0.21, rise = (along + under) / 0.21;
+      float dive = (along - m.w) / 0.21, rise = (along + m.w) / 0.21;
       float lift = 0.055 * (exp(-rise * rise) - exp(-dive * dive));
-      vec2 q = vec2(side * ${MARK.at.toFixed(4)} + lane * ${(MARK.half * 0.965).toFixed(4)}, along);
-      p = mix(p, vec3(upright ? q : q.yx, lift) * ${MARK_SIZE.toFixed(1)}, g);
-      float hidden = 1.0 - smoothstep(${(MARK.half + MARK.gap * 0.55).toFixed(4)}, ${(MARK.half + MARK.gap * 1.25).toFixed(4)}, abs(along - under));
-      extra = vec4(g, k == 1.0 ? 1.0 : 0.0, 1.0 - hidden * smoothstep(0.55, 1.0, g), exp(-rise * rise));
+      vec2 q = vec2(m.y * ${MARK.at.toFixed(4)} + m.z * ${(MARK.half * 0.965).toFixed(4)}, along);
+      p = mix(p, vec3(m.x < 1.5 ? q : q.yx, lift) * ${MARK_SIZE.toFixed(1)}, g);
+      extra = vec4(g, m.x == 1.0 ? 1.0 : 0.0, along, exp(-rise * rise));
     }
     return u_basis * p * mix(u_scale, 1.0, loose);
+  }
+
+  // How far one thread of the mark has been pulled along the given axis, in units of the mark
+  float pulled(float row, float along, float end, vec3 axis) {
+    float x = clamp(along / end * 0.5 + 0.5, 0.0, 1.0) * float(u_samples - 1);
+    int i = int(x);
+    vec3 d = mix(texelFetch(u_ring, ivec2(i, int(row)), 0).xyz,
+                 texelFetch(u_ring, ivec2(min(i + 1, u_samples - 1), int(row)), 0).xyz, fract(x));
+    return dot(d, axis) / (u_scale * ${MARK_SIZE.toFixed(1)});
+  }
+
+  // 0 where a thread of the mark passes under its neighbour. The gap follows the neighbour's edges when it is plucked
+  float uncovered(vec4 move, vec4 extra) {
+    if (extra.x < 0.55) return 1.0;
+    vec2 rib = ribbonOf(move.x);
+    vec4 m = markLane(rib.x, rib.y);
+    int over = m.x == 0.0 ? 3 : m.x == 1.0 ? 2 : m.x == 2.0 ? 0 : 1;
+    float side = over == 0 || over == 3 ? -1.0 : 1.0;
+    float here = m.y * ${MARK.at.toFixed(4)} + m.z * ${(MARK.half * 0.965).toFixed(4)};
+    vec3 axis = m.x < 1.5 ? u_basis[1] : u_basis[0];
+    float lo = m.w - ${MARK.half.toFixed(4)} + pulled(u_edgeLo[over], here, markEnd(side, -0.94), axis);
+    float hi = m.w + ${MARK.half.toFixed(4)} + pulled(u_edgeHi[over], here, markEnd(side, 0.94), axis);
+    float hidden = smoothstep(lo - ${(MARK.gap * 1.25).toFixed(4)}, lo - ${(MARK.gap * 0.55).toFixed(4)}, extra.z)
+                 * (1.0 - smoothstep(hi + ${(MARK.gap * 0.55).toFixed(4)}, hi + ${(MARK.gap * 1.25).toFixed(4)}, extra.z));
+    return 1.0 - hidden * smoothstep(0.55, 1.0, extra.x);
   }
 
   // 0 where a star body hides the point
@@ -181,7 +215,8 @@
     float tone  = mix(mix(a_look.x, a_look.y, s * s * (1.4 - 0.4 * s)), mix(0.16, 0.92, extra.y), wound);
     float ends  = mix(1.0, smoothstep(0.0, 0.22, s) * smoothstep(1.0, 0.78, s), loose);
     ends *= mix(1.0, smoothstep(1.0, 0.25, s), open);
-    ends = mix(ends, 1.0, wound) * extra.z;
+    float cover = uncovered(a_move, extra);
+    ends = mix(ends, 1.0, wound) * cover;
 
     // Threads are drawn from A to B on first load
     float drawn = mix(smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, s), u_weave, loose);
@@ -206,7 +241,7 @@
     lum *= shown * mix(1.0, mix(0.56, 0.80, extra.y), wound);
 
     // A touched string lights up, and the light runs along it
-    float lit = heat * energy * near * drawn * unhidden(w) * shown * mix(1.0, 0.16, wound);
+    float lit = heat * energy * near * drawn * unhidden(w) * shown * cover * mix(1.0, 0.16, wound);
     v_color = threadColor(tone) * lum * 0.50 + mix(threadColor(tone), vec3(1.0, 0.52, 0.70), 0.62) * lit * 0.40;
     v_side = side;
     v_soft = clamp(coc / (base * 3.0), 0.0, 1.0);
@@ -252,7 +287,7 @@
       vec4 ring = texelFetch(u_ring, ivec2(i, row), 0);
       w = threadRest(c.xyz, c.w, move, extra) + ring.xyz;
       tone = mix(mix(tone * 0.3, tone * 1.7, f), mix(0.10, 0.92, extra.y), extra.x);
-      lum *= (1.0 + 2.2 * ring.w) * mix(1.0, 0.13, extra.x) * extra.z;
+      lum *= (1.0 + 2.2 * ring.w) * mix(1.0, 0.13, extra.x) * uncovered(move, extra);
       lum *= smoothstep(0.0, 0.06, f) * smoothstep(1.0, 0.94, f) * unhidden(w);
       lum *= smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, f) * mix(1.0, u_loose, step(1.5, move.w));
       lum *= 0.70 + 0.30 * sin(u_time * (0.8 + a_p0.w * 1.6) + a_p0.w * 40.0);
@@ -289,7 +324,8 @@
   }`;
 
   /* ── Strings: every thread is a damped string between its two ends ──
-     One texel per thread vertex. The pointer drags what it touches; let go, it rings. */
+     One texel per thread vertex. The pointer drags what it touches; let go, it rings.
+     Silk hardly stretches, so a string gives way sideways and barely moves along its own length. */
   const RING_FRAG = `#version 300 es
   precision highp float;
   ${LENS_GLSL}
@@ -298,6 +334,7 @@
   uniform highp sampler2D u_attr;
   uniform float u_dt;
   uniform float u_tension;
+  const float ALONG = 0.06;  // share of a push along the string that still moves it
   uniform vec4  u_hand;      // pointer path during this step: from.xy, to.xy
   uniform vec4  u_grip;      // pointer velocity.xy, presence, radius
   uniform vec4  u_tap;       // where, strength, radius
@@ -314,11 +351,17 @@
     vec4 l = texelFetch(u_ring, ivec2(max(tc.x - 1, 0), tc.y), 0);
     vec4 r = texelFetch(u_ring, ivec2(min(tc.x + 1, n), tc.y), 0);
 
-    v += (u_tension * (l.xyz + r.xyz - 2.0 * d.xyz) - 62.0 * d.xyz) * u_dt;
-    v *= exp(-u_dt * 1.9);
-
-    vec4 extra;
+    vec4 extra, near;
     vec3 w = threadRest(c.xyz, c.w, move, extra);
+    vec4 cl = texelFetch(u_curve, ivec2(max(tc.x - 1, 0), tc.y), 0);
+    vec4 cr = texelFetch(u_curve, ivec2(min(tc.x + 1, n), tc.y), 0);
+    vec3 run = normalize(threadRest(cr.xyz, cr.w, move, near) - threadRest(cl.xyz, cl.w, move, near) + vec3(1e-7));
+    float wound = extra.x;
+
+    // In the mark the strings are short and tight: a small, quick swing
+    v += (u_tension * (l.xyz + r.xyz - 2.0 * d.xyz) - mix(62.0, 340.0, wound) * d.xyz) * u_dt;
+    v *= exp(-u_dt * mix(1.9, 2.6, wound));
+
     vec3 view = toView(w + d.xyz * 0.6);
     float touched = 0.0;
     float there = move.w > 1.5 ? u_loose : 1.0;     // silk that has left the picture cannot be touched
@@ -327,26 +370,40 @@
       vec2 seg = u_hand.zw - u_hand.xy;
       float t = clamp(dot(at - u_hand.xy, seg) / max(dot(seg, seg), 1e-8), 0.0, 1.0);
       vec2 off = at - u_hand.xy - seg * t;
-      float reach = exp(-dot(off, off) / (u_grip.w * u_grip.w)) * u_grip.z * there;
-      float pace = min(length(u_grip.xy) * 1.6, 1.0);
-      vec3 pull = (u_right * u_grip.x + u_up * u_grip.y) * view.z / u_fov;
+      float grip = u_grip.w * mix(1.0, 1.4, wound);
+      float reach = exp(-dot(off, off) / (grip * grip)) * u_grip.z * there;
+      vec3 pull = u_right * u_grip.x + u_up * u_grip.y;
+      pull -= run * dot(pull, run) * (1.0 - ALONG);
+      float pace = min(length(pull) * 1.6, 1.0);
+      pull *= view.z / u_fov;
       v += (pull * 0.85 - v) * reach * pace * (1.0 - exp(-u_dt * 34.0));
       touched = reach * (0.16 + 0.84 * pace);
 
       vec2 from = at - u_tap.xy;
       float hit = exp(-dot(from, from) / (u_tap.w * u_tap.w)) * u_tap.z * there;
-      vec2 away = normalize(from + vec2(1e-5));
-      v += (u_right * away.x + u_up * away.y) * hit * view.z / u_fov;
+      // The threads of the mark lie side by side: push them apart gradually or they swing through each other
+      vec2 away = from / max(length(from), mix(1e-5, 0.075, wound));
+      vec3 kick = u_right * away.x + u_up * away.y;
+      kick -= run * dot(kick, run) * (1.0 - ALONG);
+      v += kick * hit * view.z / u_fov;
       touched = max(touched, min(hit, 1.0));
     }
     vec3 x = d.xyz + v * u_dt;
-    float most = 0.13 * max(view.z, 0.5) / u_fov;
-    x *= min(1.0, most / max(length(x), 1e-5));
+    x -= run * dot(x, run) * (1.0 - exp(-u_dt * 24.0));
+    // The nearer its tied end, the less a string can swing
+    float most = mix(0.13, 0.026 * sin(3.14159 * c.w), wound) * max(view.z, 0.5) / u_fov;
+    float far = length(x);
+    if (far > most) {
+      vec3 out1 = x / far;
+      x = out1 * most;
+      v -= out1 * max(dot(v, out1), 0.0);
+    }
 
     float heat = mix(d.w, max(l.w, r.w), 0.16) * exp(-u_dt * 1.7);
     heat = max(heat, touched);
-    // Threads are tied to the stars; loose silk hangs from both its ends
-    bool tied = tc.x == 0 || (tc.x == n && abs(move.w - 1.0) > 0.5);
+    // Threads are tied to the stars; loose silk hangs from both its ends. Open threads have a free end until
+    // they join the mark, where the threads that share a lane have to swing as one
+    bool tied = tc.x == 0 || (tc.x == n && (abs(move.w - 1.0) > 0.5 || wound > 0.5));
     o_ring = tied ? vec4(0.0, 0.0, 0.0, heat) : vec4(x, heat);
     o_speed = tied ? vec4(0.0) : vec4(v, 0.0);
   }`;
@@ -1751,7 +1808,9 @@
         fov: FOV, shift: cam.shift, focus: pose.focus, aper: pose.aper, dpr: this.dpr
       };
       const lit = Math.min(1, this.weave * 1.6);
+      const { perRibbon } = this.threads;
       const weave = {
+        edgeLo: [0, 1, 2, 3].map((k) => k * perRibbon), edgeHi: [1, 2, 3, 4].map((k) => k * perRibbon - 1),
         curve: 0, attr: 1, ring: 3, samples: this.threads.samples, time: this.simTime,
         basis, scale, gather, posA, posB, rad: [radA, radB], weave: this.weave,
         // Gone before the camera backs out past it, so it never drifts through the ending

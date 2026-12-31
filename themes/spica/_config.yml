@@ -7,13 +7,11 @@ brand:
   chinese_name: "织星"
   avatar: /img/avatar/avatar.jpg
 
-# Landing page copy (scenes: opening / writing / projects / closing); lists break lines between items
+# Landing page copy; lists break lines between items
 landing:
   name: "织星"
   lead: ["记录算法、工具、前端", "与一些温柔的思考。"]
   recent_posts: 4
-  closing_title: ["远看是一颗星，", "近看是两颗。"]
-  closing_text: ["Spica，角宿一，室女座最亮的那颗星，", "也是「织星」这个名字的落点。"]
 
 nav:
   - { name: "Writing", path: "/archives/", icon: writing }
