@@ -20,7 +20,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/index.html</loc>
+    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
     
     <lastmod>2026-12-31</lastmod>
     
@@ -29,7 +29,7 @@
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/about/index.html</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/index.html</loc>
     
     <lastmod>2026-12-31</lastmod>
     
@@ -92,6 +92,20 @@
 
   
   <url>
+    <loc>https://misterrabbit0w0.github.io/tags/Agent/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://misterrabbit0w0.github.io/tags/Prompt-Engineering/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
     <loc>https://misterrabbit0w0.github.io/tags/git/</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
@@ -107,20 +121,6 @@
   
   <url>
     <loc>https://misterrabbit0w0.github.io/tags/best-practices/</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/Agent/</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://misterrabbit0w0.github.io/tags/Prompt-Engineering/</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
@@ -164,14 +164,14 @@
 
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/tools/</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/AI/</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
-    <loc>https://misterrabbit0w0.github.io/categories/AI/</loc>
+    <loc>https://misterrabbit0w0.github.io/categories/tools/</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>

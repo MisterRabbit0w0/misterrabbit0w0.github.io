@@ -6,6 +6,8 @@
  * sakura companion (B) along the field lines of two opposite charges. Half of the ribbons
  * twist clockwise and half counter-clockwise, so the ribbons cross like warp and weft.
  *
+ * One more thread leaves B for Arista, the distant third star: the awn on the ear of wheat.
+ *
  * Coordinates are (d, n, b): d runs along the A -> B axis, n points up, b points to the viewer.
  * Scroll drives one continuous camera move through keyed poses:
  *   0 opening   1 writing (star A)   2 inside the weave   3 projects (star B)   4 the mark
@@ -22,6 +24,10 @@
   var RADIUS_B = 0.30;
   var STAR_A = [-HALF, 0, 0];
   var STAR_B = [HALF, 0, 0];
+  // Third star of the system (Waisberg & Katz 2026, doi:10.3847/2515-5172/aea83b), to scale: the close pair
+  // are 28.2 solar radii = 0.131 au apart, Arista is seen 8.9 au out, 68 times as far. Its orbit is not
+  // known yet, so the direction is ours: clear of the text in every scene
+  var ARISTA = [0.240, 0.005, -0.9708].map(function (v) { return v * 2 * HALF * 8.9 / 0.131; });
   var SCENES = ['opening', 'writing', 'weave', 'projects', 'closing'];
 
   /* ── Camera keys ──
@@ -36,7 +42,7 @@
     { s: 2.0, eye: [-1.2, 0.50, 0.55], look: [3.0, 0, 0],   shift: [0.000, 0.020],  focus: 4.2,  aper: 0.120, roll: -0.26, veil: 0.00,  gather: 0, orbit: 0.20, haze: [0.0026, 0.0011, 0.0044], stars: 0.45 },
     { s: 2.5, eye: [2.3, 1.8, 2.7],   look: [3.0, 0, 0],    shift: [0.090, 0.010],  focus: 2.9,  aper: 0.130, roll: -0.08, veil: 0.10,  gather: 0, orbit: 0.25, haze: [0.0036, 0.0014, 0.0052], stars: 0.55 },
     { s: 3.0, eye: [7.0, 3.25, 1.5],  look: [3.0, 0, 0],    shift: [0.205, -0.045], focus: 5.6,  aper: 0.165, roll: -0.03, veil: 0.72,  gather: 0, orbit: 0.45, haze: [0.0030, 0.0016, 0.0052], stars: 0.70 },
-    { s: 3.5, eye: [4.6, 3.2, 14.0],  look: [0.6, 0, 0],    shift: [0.050, 0.060],  focus: 15.0, aper: 0.150, roll: 0.00,  veil: 0.10,  gather: 0.45, orbit: 0.5, haze: [0.0036, 0.0026, 0.0086], stars: 1.00 },
+    { s: 3.5, eye: [2.4, 1.8, 15.0],  look: [0.6, 0, 0],    shift: [0.000, 0.020],  focus: 21.0, aper: 0.105, roll: 0.00,  veil: 0.10,  gather: 0.45, orbit: 0.5, haze: [0.0036, 0.0026, 0.0086], stars: 1.00 },
     { s: 4.0, eye: [0.0, 2.2, 25.0],  look: [0, 0, 0],      shift: [0.000, 0.085],  focus: 27.0, aper: 0.110, roll: 0.00,  veil: 0.00,  gather: 1, orbit: 0.8,  haze: [0.0030, 0.0025, 0.0086], stars: 1.60 }
   ];
 
@@ -248,7 +254,8 @@
 
   /**
    * curve: RGBA32F texels, one row per thread: d, n, b, arc fraction
-   * attr:  8 floats per thread: tone at A, tone at B, glow, width, seed, spin, pulse, kind
+   * attr:  8 floats per thread: tone at A, tone at B, glow, width, seed, spin, pulse,
+   *        kind (0 = A to B, 1 = free end, 2 = loose silk, 3 = the awn)
    * Neighbours in a ribbon share a slowly changing seed, so sheen travels across it like cloth.
    */
   function buildThreads(isMobile) {
@@ -293,6 +300,27 @@
       attrs.push([0.02, 1.0, 0.16 + rand() * 0.22, 0.9, rand(), dir, rand() > 0.6 ? 1 : 0, 0]);
     }
 
+    // The awn: leaves B along the axis, bends away and runs out to Arista. Samples spread out with
+    // distance, so they stay evenly spaced on screen
+    var awn = new Float32Array(n * 4), at = STAR_B.slice(), gone = 0;
+    var far = Math.hypot(ARISTA[0] - HALF, ARISTA[1], ARISTA[2]);
+    for (var j = 0; j < n; j++) {
+      var reach = far * (Math.exp(6 * j / (n - 1)) - 1) / (Math.exp(6) - 1);
+      while (gone < reach) {
+        var step = Math.min(0.02 + gone * 0.01, reach - gone);
+        var left = Math.exp(-gone / 3.2);
+        var aim = ARISTA.map(function (v, c) { return (v - at[c]) / Math.hypot(ARISTA[0] - at[0], ARISTA[1] - at[1], ARISTA[2] - at[2]); });
+        var dir = [aim[0] + 2.2 * left, aim[1] + 0.25 * left, aim[2] + 0.9 * left];
+        var len = Math.hypot(dir[0], dir[1], dir[2]);
+        for (var m = 0; m < 3; m++) at[m] += dir[m] / len * step;
+        gone = Math.max(gone + step, gone + 1e-6);
+      }
+      awn.set(j === n - 1 ? ARISTA : at, j * 4);
+      awn[j * 4 + 3] = j / (n - 1);
+    }
+    rows.push(awn);
+    attrs.push([0.95, 0.02, 0.90, 1.0, 0.39, 0, 1, 3]);
+
     LOOSE.forEach(function (b, bi) {
       var count = isMobile ? 16 : 30;
       for (var k = 0; k < count; k++) {
@@ -319,12 +347,12 @@
     return { curve: curve, attr: attr, samples: n, count: rows.length, perRibbon: perRibbon };
   }
 
-  /** 8 floats per point: x, y, z, w, size, glow, tone, kind (0 = dust riding a thread, 1 = far star) */
+  /** 8 floats per point: x, y, z, w, size, glow, tone, kind (0 = dust riding a thread, 1 = far star, 2 = Arista) */
   function buildPoints(threads, isMobile) {
     var rand = rng(7072026);
     var nDust = isMobile ? 3000 : 8000;
     var nFar = isMobile ? 700 : 1500;
-    var out = new Float32Array((nDust + nFar) * 8);
+    var out = new Float32Array((nDust + nFar + 1) * 8);
     var o = 0;
     for (var i = 0; i < nDust; i++) {
       var row = Math.floor(rand() * threads.count);
@@ -350,11 +378,12 @@
       ], o);
       o += 8;
     }
-    return { data: out, count: nDust + nFar };
+    out.set([ARISTA[0], ARISTA[1], ARISTA[2], 0, 13, 1.5, 0.05, 2], o);
+    return { data: out, count: nDust + nFar + 1 };
   }
 
   return {
-    SCENES: SCENES, KEYS: KEYS, STAR_A: STAR_A, STAR_B: STAR_B,
+    SCENES: SCENES, KEYS: KEYS, STAR_A: STAR_A, STAR_B: STAR_B, ARISTA: ARISTA,
     RADIUS_A: RADIUS_A, RADIUS_B: RADIUS_B, MARK: MARK, markPieces: markPieces,
     poseAt: poseAt, scrollToJourney: scrollToJourney,
     fieldLine: fieldLine, buildThreads: buildThreads, buildPoints: buildPoints
