@@ -371,6 +371,15 @@ test('woven threads run from star A to star B with finite, bounded geometry', ()
       const end = Math.hypot(t.curve[o] - journey.STAR_B[0], t.curve[o + 1], t.curve[o + 2]);
       assert.ok(end < journey.RADIUS_B * 1.6, `thread ${row} misses star B (${end.toFixed(2)})`);
     }
+    // One thread, the awn, runs from star B to Arista at the real ratio of distances
+    const awns = [...Array(t.count).keys()].filter((row) => t.attr[row * 8 + 7] === 3);
+    assert.equal(awns.length, 1);
+    const point = (i) => Array.from(t.curve.slice((awns[0] * t.samples + i) * 4, (awns[0] * t.samples + i) * 4 + 3));
+    const apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    assert.ok(apart(point(0), journey.STAR_B) < 1e-3 && apart(point(t.samples - 1), journey.ARISTA) < 1e-3);
+    for (let i = 2; i < t.samples; i++) assert.ok(apart(point(i), point(i - 1)) < apart(point(i - 1), point(i - 2)) * 1.6, 'no kink on the way out');
+    const ratio = Math.hypot(...journey.ARISTA) / apart(journey.STAR_A, journey.STAR_B);
+    assert.ok(Math.abs(ratio - 68) < 1, `Arista sits ${ratio.toFixed(1)} times the A-B distance away`);
     // The mark's gaps follow the first and last thread of each of its ribbons
     for (let k = 0; k < 4; k++) {
       const seeds = [k * t.perRibbon, (k + 1) * t.perRibbon - 1].map((row) => t.attr[row * 8 + 4] - k * 0.37);

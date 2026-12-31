@@ -62,6 +62,7 @@
   uniform int   u_samples;
   uniform float u_time;
   uniform mat3  u_basis;
+  uniform mat3  u_home;      // the A-B frame before it turns towards the lens
   uniform float u_scale;
   uniform vec3  u_posA;
   uniform vec3  u_posB;
@@ -93,7 +94,10 @@
   // Where a thread rests before anything touches it.
   // extra = (woven in, sakura ribbon, position along the mark's ribbon, 1 where it crests over another)
   vec3 threadRest(vec3 p, float s, vec4 move, out vec4 extra) {
-    float loose = step(1.5, move.w);
+    float awn = step(2.5, move.w);
+    float loose = step(1.5, move.w) - awn;
+    // The awn hangs on star B at one end and on a fixed point of the sky at the other
+    vec3 sky = u_home * p + (u_posB - u_home * vec3(${J.STAR_B[0].toFixed(1)}, 0.0, 0.0)) * (1.0 - s);
     // Opposite families counter-rotate around the axis: the weave never stops crossing
     float a = u_time * 0.020 * move.y;
     float c = cos(a), n = sin(a);
@@ -105,6 +109,7 @@
     if (u_gather > 0.0 && loose < 0.5) {
       vec2 rib = ribbonOf(move.x);
       float g = clamp(u_gather * 1.45 - hash1(rib.x + 3.0) * 0.34 - rib.y * 0.11, 0.0, 1.0);
+      g = mix(g, clamp((u_gather - 0.76) / 0.24, 0.0, 1.0), awn);   // the awn is the last thread in
       g = g * g * (3.0 - 2.0 * g);
 
       vec4 m = markLane(rib.x, rib.y);
@@ -113,10 +118,13 @@
       float dive = (along - m.w) / 0.21, rise = (along + m.w) / 0.21;
       float lift = 0.055 * (exp(-rise * rise) - exp(-dive * dive));
       vec2 q = vec2(m.y * ${MARK.at.toFixed(4)} + m.z * ${(MARK.half * 0.965).toFixed(4)}, along);
-      p = mix(p, vec3(m.x < 1.5 ? q : q.yx, lift) * ${MARK_SIZE.toFixed(1)}, g);
+      vec3 woven = vec3(m.x < 1.5 ? q : q.yx, lift) * ${MARK_SIZE.toFixed(1)};
+      p = mix(p, woven, g);
+      float out3 = (1.0 - g) * (1.0 - g) * (1.0 - g);   // reeled in from far away
+      sky = mix(u_basis * woven * u_scale, sky, out3);
       extra = vec4(g, m.x == 1.0 ? 1.0 : 0.0, along, exp(-rise * rise));
     }
-    return u_basis * p * mix(u_scale, 1.0, loose);
+    return awn > 0.5 ? sky : u_basis * p * mix(u_scale, 1.0, loose);
   }
 
   // How far one thread of the mark has been pulled along the given axis, in units of the mark
@@ -203,23 +211,28 @@
     vec2 nrm = normalize(vec2(-tan2.y, tan2.x) + vec2(1e-6, 0.0));
 
     float coc  = cocPx(v.z);
+    // As the camera pulls back the lens lets the awn stay sharp all the way out to Arista
+    float awn = step(2.5, a_move.w);
+    coc = mix(coc, min(coc, 1.6 * u_dpr), awn * smoothstep(0.0, 0.35, u_gather));
     float base = 0.92 * a_look.w * u_dpr * clamp(mix(1.0, 7.0 / max(v.z, 0.5), 0.35), 0.75, 1.9);
     float hw   = max(base, 0.72) * 1.55 + coc;
     vec4 clip  = toClip(v);
     clip.xy += nrm * side * hw / (0.5 * u_res) * v.z;
     gl_Position = clip;
 
-    float loose = step(1.5, a_move.w);
-    float open  = step(0.5, a_move.w) * (1.0 - loose);
+    float loose = step(1.5, a_move.w) - awn;
+    float open  = step(0.5, a_move.w) - step(1.5, a_move.w);
     float wound = extra.x;
     float tone  = mix(mix(a_look.x, a_look.y, s * s * (1.4 - 0.4 * s)), mix(0.16, 0.92, extra.y), wound);
     float ends  = mix(1.0, smoothstep(0.0, 0.22, s) * smoothstep(1.0, 0.78, s), loose);
     ends *= mix(1.0, smoothstep(1.0, 0.25, s), open);
+    // Until the camera pulls back, the awn is lost in the dark on its way out
+    ends *= mix(1.0, mix(smoothstep(0.46, 0.20, s), 1.0, smoothstep(0.04, 0.35, u_gather)), awn);
     float cover = uncovered(a_move, extra);
     ends = mix(ends, 1.0, wound) * cover;
 
     // Threads are drawn from A to B on first load
-    float drawn = mix(smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, s), u_weave, loose);
+    float drawn = mix(smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, mix(s, 0.45 + 0.55 * s, awn)), u_weave, loose);
     // The shuttle: now and then a light runs along a thread
     float run = fract(u_time * (0.045 + 0.03 * a_move.x) + a_move.x * 7.0) * 1.3 - 0.15;
     float ds  = (s - run) * 15.0;
@@ -231,17 +244,18 @@
     // Threads converge at the stars; hold them back there so the roots stay fine
     float root = mix(0.34, 1.0, smoothstep(0.35, 2.2, min(length(w - u_posA) / 1.2, length(w - u_posB))));
     hot = mix(hot * root, 0.50 + 0.55 * sheen * sheen + 0.95 * extra.w, wound);
+    hot = mix(hot, 0.42 + 0.45 * sheen * sheen, awn * (1.0 - wound));
     float energy = base * 1.55 / hw;
     // Where a blurred thread turns to face the lens its ribbon would end in a hard cut: let it dissolve
     float facing = length(tan2) / max(v.z * length(dv), 1e-5);
-    float turnFade = mix(1.0, smoothstep(0.05, 0.55, facing), clamp(coc / (base * 2.0), 0.0, 1.0));
+    float turnFade = mix(1.0, smoothstep(0.05, 0.55, facing), clamp(coc / (base * 2.0), 0.0, 1.0) * (1.0 - awn));
     float near = smoothstep(0.22, 1.1, v.z);
     float lum = mix(a_look.z, 0.42 + 0.20 * a_look.z, wound) * (hot + shuttle) * energy * near * ends * drawn * turnFade * unhidden(w);
     float shown = mix(1.0, u_loose, loose);
     lum *= shown * mix(1.0, mix(0.56, 0.80, extra.y), wound);
 
     // A touched string lights up, and the light runs along it
-    float lit = heat * energy * near * drawn * unhidden(w) * shown * cover * mix(1.0, 0.16, wound);
+    float lit = heat * energy * near * mix(1.0, ends, awn) * drawn * unhidden(w) * shown * cover * mix(1.0, 0.16, wound);
     v_color = threadColor(tone) * lum * 0.50 + mix(threadColor(tone), vec3(1.0, 0.52, 0.70), 0.62) * lit * 0.40;
     v_side = side;
     v_soft = clamp(coc / (base * 3.0), 0.0, 1.0);
@@ -289,8 +303,11 @@
       tone = mix(mix(tone * 0.3, tone * 1.7, f), mix(0.10, 0.92, extra.y), extra.x);
       lum *= (1.0 + 2.2 * ring.w) * mix(1.0, 0.13, extra.x) * uncovered(move, extra);
       lum *= smoothstep(0.0, 0.06, f) * smoothstep(1.0, 0.94, f) * unhidden(w);
-      lum *= smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, f) * mix(1.0, u_loose, step(1.5, move.w));
+      lum *= smoothstep(u_weave * 1.3, u_weave * 1.3 - 0.22, f) * mix(1.0, u_loose, step(1.5, move.w) - step(2.5, move.w));
       lum *= 0.70 + 0.30 * sin(u_time * (0.8 + a_p0.w * 1.6) + a_p0.w * 40.0);
+    } else if (a_p1.w > 1.5) {
+      w = u_home * a_p0.xyz;          // Arista
+      lum *= u_weave * unhidden(w);
     } else {
       w = a_p0.xyz;
       lum *= u_farGlow * u_weave * unhidden(w);
@@ -298,6 +315,14 @@
     }
     vec3 v = toView(w);
     if (v.z < 0.3) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+    if (a_p1.w > 1.5) {
+      // Arista stays a small steady light, however far out of focus
+      gl_Position = toClip(v);
+      gl_PointSize = 2.0 * a_p1.x * u_dpr;
+      v_color = threadColor(tone) * lum;
+      v_soft = -1.0;
+      return;
+    }
     float coc  = min(cocPx(v.z), 17.0 * u_dpr);
     float base = a_p1.x * 1.25 * u_dpr;
     float rad  = base + coc;
@@ -318,6 +343,11 @@
     vec2 c = gl_PointCoord * 2.0 - 1.0;
     float r2 = dot(c, c);
     if (r2 > 1.0) discard;
+    if (v_soft < 0.0) {               // Arista: a bright grain in a faint halo
+      float fall = 1.0 - r2;
+      fragColor = vec4(v_color * (exp(-r2 * 46.0) + 0.085 * exp(-r2 * 7.0) * fall * fall), 1.0);
+      return;
+    }
     float crisp = exp(-r2 * 5.2);
     float disc  = smoothstep(1.0, 0.62, r2) * (0.42 + 0.20 * r2);
     fragColor = vec4(v_color * mix(crisp, disc, v_soft), 1.0);
@@ -355,8 +385,21 @@
     vec3 w = threadRest(c.xyz, c.w, move, extra);
     vec4 cl = texelFetch(u_curve, ivec2(max(tc.x - 1, 0), tc.y), 0);
     vec4 cr = texelFetch(u_curve, ivec2(min(tc.x + 1, n), tc.y), 0);
-    vec3 run = normalize(threadRest(cr.xyz, cr.w, move, near) - threadRest(cl.xyz, cl.w, move, near) + vec3(1e-7));
+    vec3 wl = threadRest(cl.xyz, cl.w, move, near), wr = threadRest(cr.xyz, cr.w, move, near);
+    vec3 run = normalize(wr - wl + vec3(1e-7));
     float wound = extra.x;
+    // The awn runs away from the lens, so its swing is measured as it looks on screen: the same size
+    // all the way out, and across the drawn line
+    if (move.w > 2.5) {
+      vec3 vl = toView(wl), vr = toView(wr);
+      float deep = max(toView(w).z, 0.5);
+      l.xyz *= deep / max(vl.z, 0.5);
+      r.xyz *= deep / max(vr.z, 0.5);
+      if (wound < 0.5) {
+        vec2 drawn = vr.xy / max(vr.z, 0.5) - vl.xy / max(vl.z, 0.5);
+        run = normalize(u_right * drawn.x + u_up * drawn.y + vec3(1e-7));
+      }
+    }
 
     // In the mark the strings are short and tight: a small, quick swing
     v += (u_tension * (l.xyz + r.xyz - 2.0 * d.xyz) - mix(62.0, 340.0, wound) * d.xyz) * u_dt;
@@ -364,7 +407,7 @@
 
     vec3 view = toView(w + d.xyz * 0.6);
     float touched = 0.0;
-    float there = move.w > 1.5 ? u_loose : 1.0;     // silk that has left the picture cannot be touched
+    float there = abs(move.w - 2.0) < 0.5 ? u_loose : 1.0;     // silk that has left the picture cannot be touched
     if (view.z > 0.3) {
       vec2 at = view.xy * u_fov / view.z + u_shift;
       vec2 seg = u_hand.zw - u_hand.xy;
@@ -391,7 +434,8 @@
     vec3 x = d.xyz + v * u_dt;
     x -= run * dot(x, run) * (1.0 - exp(-u_dt * 24.0));
     // The nearer its tied end, the less a string can swing
-    float most = mix(0.13, 0.026 * sin(3.14159 * c.w), wound) * max(view.z, 0.5) / u_fov;
+    float taut = sin(3.14159 * c.w);
+    float most = mix(move.w > 2.5 ? 0.07 * taut : 0.13, 0.026 * taut, wound) * max(view.z, 0.5) / u_fov;
     float far = length(x);
     if (far > most) {
       vec3 out1 = x / far;
@@ -1812,7 +1856,7 @@
       const weave = {
         edgeLo: [0, 1, 2, 3].map((k) => k * perRibbon), edgeHi: [1, 2, 3, 4].map((k) => k * perRibbon - 1),
         curve: 0, attr: 1, ring: 3, samples: this.threads.samples, time: this.simTime,
-        basis, scale, gather, posA, posB, rad: [radA, radB], weave: this.weave,
+        basis, home: BASIS, scale, gather, posA, posB, rad: [radA, radB], weave: this.weave,
         // Gone before the camera backs out past it, so it never drifts through the ending
         loose: 1 - smoothstep(0.01, 0.12, gather)
       };
